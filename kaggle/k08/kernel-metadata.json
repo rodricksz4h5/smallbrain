@@ -1,0 +1,1 @@
+{"id": "zrodricks/sb-08-r2", "title": "sb-08-r2", "code_file": "sb-08-r2.ipynb", "language": "python", "kernel_type": "notebook", "is_private": true, "enable_gpu": true, "enable_internet": true, "machine_shape": "NvidiaTeslaT4", "dataset_sources": ["zrodricks/smallbrain-kit", "zrodricks/smallbrain-r2"], "competition_sources": [], "kernel_sources": [], "model_sources": []}

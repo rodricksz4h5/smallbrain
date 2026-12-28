@@ -7,4 +7,4 @@ s=s[:i]+"SYSTEM = "+json.dumps(p["system"],ensure_ascii=False)+"\n# Worked examp
 s=s.replace("rows = [json.loads(l) for l in open(input_path) if l.strip()]",'rows = [json.loads(l) for l in open(input_path, encoding="utf-8-sig") if l.strip()]')
 s=s.replace('open(output_path, "w", newline="")','open(output_path, "w", newline="", encoding="utf-8")').replace('"generations.jsonl"), "w") as f','"generations.jsonl"), "w", encoding="utf-8") as f')
 assert "os.environ.get(\"SB_" not in s and s.count('encoding="utf-8')>=3
-open(f"{R}/submission/solve.py","w",encoding="utf-8",newline="\n").write(s); compile(s,"solve","exec"); print("ok",len(s))
+open(f"{R}/submission/{sys.argv[2] if len(sys.argv)>2 else 'solve.py'}","w",encoding="utf-8",newline="\n").write(s); compile(s,"solve","exec"); print("ok",len(s))
