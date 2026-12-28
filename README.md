@@ -31,7 +31,9 @@ Hardware: one Tesla T4 per model (free Kaggle). The exact training files are in 
 
 1. Generate puzzles: `python data_gen/hard.py 1000`, `python data_gen/redo.py 1200 coding calendar`, `python data_gen/hard2.py 1000`, `python data_gen/rg_pool.py`
 2. Teacher solutions (vLLM, one process per GPU): `python data_gen/teacher.py ROOT OUT GPU 9000 Qwen3.5-4B`. This step has a time limit and samples text, so a rerun gives similar but not identical solutions.
-3. Build the training file: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r1.jsonl 0 200 400`
+3. Build the training files (`train.jsonl` is the public set from the starter kit):
+   - Round 1: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r1.jsonl 0 200 400`. The file we used also held 31 repeated questions, which the script now removes.
+   - Round 2: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r2.jsonl 0 900 600`
 4. Text-only base model: `python src/make_text_only.py downloads/ weights/base`
 5. Train (round 1, Qwen3.5-2B):
 ```
