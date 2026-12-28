@@ -1,0 +1,1 @@
+{"id": "zrodricks/sb-12-r3", "title": "sb-12-r3", "code_file": "sb-12-r3.ipynb", "language": "python", "kernel_type": "notebook", "is_private": true, "enable_gpu": true, "enable_internet": true, "machine_shape": "NvidiaTeslaT4", "dataset_sources": ["zrodricks/smallbrain-kit", "zrodricks/smallbrain-r3"], "competition_sources": [], "kernel_sources": [], "model_sources": []}

@@ -34,6 +34,10 @@ Hardware: one Tesla T4 per model (free Kaggle). The exact training files are in 
 3. Build the training files (`train.jsonl` is the public set from the starter kit):
    - Round 1: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r1.jsonl 0 200 400`. The file we used also held 31 repeated questions, which the script now removes.
    - Round 2: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r2.jsonl 0 900 600`
+   - Round 3A: `python data_gen/build_sft.py "ROUND2/teacher_*.jsonl,KAGGLE3/teacher_*.jsonl,COLAB3/teacher_2.jsonl" train.jsonl data/sft_r3a.jsonl 0 330 1200 2`
+   - Round 3B: the same command with `data/sft_r3b.jsonl 560 260 600 2`, which adds 560 public worked solutions of difficulty 2 or 3 per type
+   - Round 3 teacher solutions come from `python data_gen/teacher_r3.py ROOT OUT G SECONDS Qwen3.5-4B`, run on two Kaggle T4s (G = 0, 1) and one free Colab T4 (G = 2)
+   - Check: `python tests/check_r3.py TEACHER_GLOBS FILE...` tests for probe questions, repeats and wrong answers
 4. Text-only base model: `python src/make_text_only.py downloads/ weights/base`
 5. Train (round 1, Qwen3.5-2B):
 ```
