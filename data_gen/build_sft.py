@@ -23,6 +23,7 @@ for f in ('data_gen/hard.jsonl','data_gen/hard2.jsonl'):
 hard=int(sys.argv[6]) if len(sys.argv)>6 else 400
 for f,v in H.items():r.shuffle(v);rows+=[dict(question=x['question'],solution=x['solution'],family=f,src='hard') for x in v[:hard]]
 n0=len(rows);rows=[x for x in rows if x['question'] not in PR];print('removed (in probe):',n0-len(rows))
+if len(sys.argv)>7:rows=[x for x in rows if x['solution'].count('ANSWER:')==1 and x['solution'].strip().split('\n')[-1].startswith('ANSWER:')]      # from round 3 on
 r.shuffle(rows);S=set();rows=[x for x in rows if not(x['question'] in S or S.add(x['question']))]      # keep the first copy of a repeated question
 with open(out,'w',encoding='utf-8',newline='\n') as h:
     for x in rows:h.write(json.dumps(x,ensure_ascii=False)+'\n')
