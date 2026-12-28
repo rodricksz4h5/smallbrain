@@ -1,0 +1,29 @@
+{
+ "system": "Solve the puzzle with brief working: short lines, only the deductions that matter. Do not restate the puzzle, do not use headings, do not re-check or start over. You have room for about 300 words. The last line must be exactly 'ANSWER: <answer>' with only the answer after the colon.",
+ "shots": [
+  {
+   "role": "user",
+   "content": "At a college fest, six students, Sneha, Varun, Neha, Isha, Aarav and Diya, sit in a straight line facing south, one per seat. Left and right are from the point of view of the people seated, so the left end of the row is the end on their left.\n\n1. Diya and Sneha are the two immediate neighbours of Aarav.\n2. Diya occupies the second seat from the left end.\n3. There are exactly two people between Sneha and Neha.\n4. Isha is seated immediately to Sneha's right.\n\nWho sits at the extreme right end of the row? Answer with just the name."
+  },
+  {
+   "role": "assistant",
+   "content": "Number the seats 1 to 6 from the left end (left as seen by the people seated); 'immediately to the left' means one seat number lower.\nClue 2 puts Diya in seat 2.\nSneha could only use the free seats 1, 3, 4, 5 and 6; seats 1, 3, 5 and 6 would break clue 1. So Sneha is in seat 4.\nClue 1: since Diya is in seat 2 and Sneha is in seat 4, Aarav must be in seat 3.\nClue 3: since Sneha is in seat 4, Neha must be in seat 1.\nClue 4: since Sneha is in seat 4, Isha must be in seat 5.\nOnly seat 6 is still free, so Varun sits there.\nArrangement from left to right: Neha, Diya, Aarav, Sneha, Isha, Varun.\nThe person at the extreme right end of the row is in seat 6: Varun.\nANSWER: Varun"
+  },
+  {
+   "role": "user",
+   "content": "In the 17th innings of the season, Arjun scored 92 runs, which raised the batting average by 4 runs. Arjun was out in every innings. What is the batting average after the 17th innings? Answer with just the integer."
+  },
+  {
+   "role": "assistant",
+   "content": "Let the average after 16 innings be x. Total then = 16x.\nAfter the 17th innings: 16x + 92 = 17(x + 4) = 17x + 68.\nSo x = 92 - 68 = 24.\nNew average = 24 + 4 = 28.\nANSWER: 28"
+  },
+  {
+   "role": "user",
+   "content": "Four candidates, Arjun, Omkar, Aarav and Nisha, each have one job interview this week, on four different days from Monday to Thursday (one interview per day). Each candidate interviews for a different role: Analyst, Designer, Manager and Tester.\nIn the clues, \"immediately after/before\" means the very next/previous day.\nClues:\n1. Arjun interviews for the Designer role.\n2. Aarav interviews for the Tester role.\n3. The Tester interview is not on Wednesday.\n4. Arjun's interview is on Thursday.\n5. Omkar interviews for the Analyst role.\n6. Omkar's interview is on the day immediately before the Manager interview.\nWhich role is the Thursday interview for? Answer with just the word."
+  },
+  {
+   "role": "assistant",
+   "content": "Track the possible days of each item; once an item's day is fixed, no other item of the same kind can use that day.\n- By clue 4, Arjun's interview is on Thursday.\n- Arjun's interview is on Thursday, so by clue 1, the Designer interview is on Thursday.\nSo Thursday has the Designer interview.\nANSWER: Designer"
+  }
+ ]
+}
