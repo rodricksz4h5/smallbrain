@@ -58,16 +58,17 @@ Round 2B (to be replaced with the final model):
 - **Where the limit hurts.** Tournament (26 of 40), ranking (17), seen scheduling (16), matrix (12) and coding (11 seen, 11 harder).
 - **Weakest types.** Missing-operator puzzles (.05), harder coding (.175), ranking (.20), harder arithmetic and calendar (.225 each).
 - **Strongest types.** Harder direction (1.00), syllogisms (.975), balance (.875).
-- **Cause seen in wrong answers.** We read 8 wrong answers on harder puzzles. In the coding examples, the model applied the one rule our worked solutions taught (shifts that grow by a fixed step) to codes that follow another rule. In the calendar examples it counted days one by one and lost track. Our generated solutions did not cover those question styles, so round 3 tests adding the public worked solutions, which do.
+- **Cause seen in wrong answers.** We read 8 wrong answers on harder puzzles. In the coding examples, the model applied the one rule our worked solutions taught (shifts that grow by a fixed step) to codes that follow another rule. In one of the two calendar examples it counted days one by one and lost track of the month; in the other it assumed a wrong weekday for the 1st. Our generated solutions did not cover those question styles, so round 3 tests adding the public worked solutions, which do.
 
 ## 7. Compute
 All training ran on free Kaggle Tesla T4 GPUs, one GPU per model.
 
 | Run | GPU hours |
 |---|---|
+| First trial, Qwen3-1.7B and Qwen3.5-2B (training only) | 0.32 and 0.63 |
 | Round 1, Qwen3-1.7B | 0.73 |
 | Round 1, Qwen3.5-2B | 1.39 |
 | Round 2A | 1.80 |
 | Round 2B | 3.50 |
 
-TODO: teacher data (Kaggle, and one free Colab T4), pilot, round 3, evaluation and inference time.
+TODO: teacher data (Kaggle, and one free Colab T4), round 3, evaluation and inference time.
