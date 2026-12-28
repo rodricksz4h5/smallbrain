@@ -1,0 +1,12 @@
+{
+ "source": "Qwen/Qwen3.5-2B",
+ "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+ "parameters_in_original_files": 2274069824,
+ "parameters_saved": 1881825088,
+ "parameters_at_inference": 1881825088,
+ "tensors_compared": 321,
+ "tensors_different": [],
+ "sha256": {
+  "model.safetensors": "42ea897f479a1f3b7f73b828c4c88ceeae31b49bd6f7c93837b139a5ce4d2064"
+ }
+}
