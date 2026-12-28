@@ -1,0 +1,2 @@
+# keep files byte-for-byte the same on every system, so hashes match
+* -text
