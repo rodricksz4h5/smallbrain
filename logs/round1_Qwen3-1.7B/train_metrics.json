@@ -1,0 +1,16 @@
+{
+ "model": "/tmp/w/Qwen3-1.7B/base",
+ "n": 10044,
+ "epochs": 1.0,
+ "seconds": 2590.4127628803253,
+ "train_loss": 0.3298912572253282,
+ "tokens_per_s": 1220.6606782172043,
+ "seq_stats": {
+  "mean": 314.8163082437276,
+  "max": 1031,
+  "truncated": 0,
+  "total_tokens": 3162015
+ },
+ "gpu": "Tesla T4",
+ "dtype": "torch.float16"
+}

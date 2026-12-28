@@ -19,6 +19,7 @@ Weights link, parameter count and SHA-256: TODO
 | `src/train.py` | LoRA fine-tuning (based on the organisers' `train_sft.py`) |
 | `data_gen/hard.py`, `hard2.py` | Puzzles above level 3 with worked solutions written by code |
 | `data_gen/families.py` | 19 additional puzzle types |
+| `data_gen/families2.py`, `teacher_r3.py` | 20 further types and the teacher run for round 3 |
 | `data_gen/rg_pool.py` | Puzzles from reasoning-gym (Apache-2.0) |
 | `data_gen/teacher.py` | Solutions from Qwen3.5-4B, kept only when the answer is correct |
 | `data_gen/build_sft.py` | Builds the training set and removes any probe question |
@@ -26,7 +27,23 @@ Weights link, parameter count and SHA-256: TODO
 | `tests/` | Independent re-solvers and flow tests |
 
 ## Reproduce training
-TODO: final commands, config, GPU hours and logs.
+Hardware: one Tesla T4 per model (free Kaggle). The exact training files are in `data/`, so steps 1 to 3 are needed only to rebuild them.
+
+1. Generate puzzles: `python data_gen/hard.py 1000`, `python data_gen/redo.py 1200 coding calendar`, `python data_gen/hard2.py 1000`, `python data_gen/rg_pool.py`
+2. Teacher solutions (vLLM, one process per GPU): `python data_gen/teacher.py ROOT OUT GPU 9000 Qwen3.5-4B`. This step has a time limit and samples text, so a rerun gives similar but not identical solutions.
+3. Build the training file: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r1.jsonl 0 200 400`
+4. Text-only base model: `python src/make_text_only.py downloads/ weights/base`
+5. Train (round 1, Qwen3.5-2B):
+```
+python src/train.py --model weights/base --train data/sft_r1.jsonl --out runs/r1 \
+  --n 20000 --max-len 1400 --lr 1e-4 --epochs 1 --rank 16 --targets all-linear --seed 0
+```
+Round 1 took 1.39 GPU hours for Qwen3.5-2B. Configuration, loss log and weight hashes for each run are in `logs/`.
+
+TODO: replace with the final round.
+
+## Parameter count
+We use only the text part of Qwen3.5-2B: 1,881,825,088 parameters at inference, as counted by the starter kit's `n_params`. The vision part is never loaded. The LoRA adapter is merged into the base weights when the model loads.
 
 ## Data sources
 - Organisers' `train.jsonl`

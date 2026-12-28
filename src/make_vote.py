@@ -6,7 +6,7 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));s=open(f"{R}/submi
 def sub(a,b):
     global s
     assert s.count(a)==1,(s.count(a),a);s=s.replace(a,b)
-sub('REPLICAS = None ','VOTES = 5                                        # greedy pass + up to VOTES-1 sampled passes\nTEMPERATURE = 0.6\nVOTE_LIMIT_S = 85 * 60                           # no extra pass starts unless it should end before this\nREPLICAS = None ')
+sub('REPLICAS = None ','VOTES = 5                                        # greedy pass + up to VOTES-1 sampled passes\nTEMPERATURE = 0.6\nVOTE_LIMIT_S = 85 * 60                           # no extra pass starts unless it should end before this\nREPLICAS = 1    # one GPU, like the organisers\' server; two model copies in threads crash the optional fast kernels\n# was: ')
 sub('def generate(tok, model, questions):','def generate(tok, model, questions, sample=0):')
 sub('do_sample=False, pad_token_id','**(dict(do_sample=True, temperature=TEMPERATURE, top_p=0.95, top_k=0) if sample else dict(do_sample=False)), pad_token_id')
 sub('def run_shard(k, tok, model, rows, order, answers, gens, t0):','def vote_key(a):\n    """Same answer in different dress ("12.", "12") counts as one vote."""\n    return re.sub(r"[\\s*`\\"\'.,;:!]+$|^[\\s*`\\"\']+", "", a).lower().replace(" ", "")\n\n\ndef run_shard(k, tok, model, rows, order, answers, gens, t0, sample=0, limit=None):')

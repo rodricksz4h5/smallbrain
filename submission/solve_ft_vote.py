@@ -32,7 +32,8 @@ FINISH = "You have run out of space for working. Using your working above, reply
 VOTES = 5                                        # greedy pass + up to VOTES-1 sampled passes
 TEMPERATURE = 0.6
 VOTE_LIMIT_S = 85 * 60                           # no extra pass starts unless it should end before this
-REPLICAS = None                                  # None = one model copy per visible GPU
+REPLICAS = 1    # one GPU, like the organisers' server; two model copies in threads crash the optional fast kernels
+# was:                                  # None = one model copy per visible GPU
 LOOP_REPEATS = 4                                 # stop a sequence once one reasoning line repeats this often (0 = off)
 SYSTEM = "You are an expert at logic and aptitude puzzles. Solve the puzzle step by step with brief working, then finish with a final line of the form 'ANSWER: <answer>'."
 # Worked examples from the provided train.jsonl, shown to the model before every puzzle
