@@ -1,0 +1,20 @@
+{
+ "n_params": 1881825088,
+ "base_model": "/tmp/w/r3a/base",
+ "adapter": "/tmp/w/r3a/adapter",
+ "weight_sha256": {
+  "/tmp/w/r3a/base/model.safetensors-00001-of-00001.safetensors": "aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1",
+  "/tmp/w/r3a/adapter/adapter_model.safetensors": "82cabbaaf2c59ad3be1a98fd7efe3e86122c9723a8ad7ea03e139498d6857557"
+ },
+ "n_puzzles": 1120,
+ "n_answered": 1120,
+ "mean_generated_tokens": 359.3544642857143,
+ "replicas": 1,
+ "gpus": [
+  "Tesla T4"
+ ],
+ "torch": "2.11.0+cu130",
+ "transformers": "5.27.1",
+ "python": "3.13.16",
+ "wall_seconds": 1392.0
+}

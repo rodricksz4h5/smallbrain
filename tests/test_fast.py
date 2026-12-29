@@ -5,8 +5,8 @@ def sub(a, b):
     global s
     assert s.count(a) == 1, a; s = s.replace(a, b)
 sub("run_transformers(rows, t0):\n    tok, model = load_model(0)", "run_transformers(rows, t0):\n    tok, model = load_model('cpu')"); sub("DTYPE = torch.float16", "DTYPE = torch.float32")
-sub("MAX_NEW_TOKENS = 1024 ", "MAX_NEW_TOKENS = 1024 if '--vllm-worker' in sys.argv else 4 "); sub("VLLM_FIRST_S = 50 * 60", "VLLM_FIRST_S = 35 if os.environ['FAKE_VLLM'] == 'hang_round0' else 900"); sub("MAX_VOTES = 40", "MAX_VOTES = 3 if os.environ['FAKE_VLLM'] != 'die_round2' else 5")
-sub("VLLM_START_S = 25 * 60", "VLLM_START_S = 25 if os.environ['FAKE_VLLM'] == 'hang' else 900")
+sub("MAX_NEW_TOKENS = 1024 ", "MAX_NEW_TOKENS = 1024 if '--vllm-worker' in sys.argv else 4 "); sub("VLLM_FIRST_S = 40 * 60", "VLLM_FIRST_S = 35 if os.environ['FAKE_VLLM'] == 'hang_round0' else 900"); sub("MAX_VOTES = 40", "MAX_VOTES = 3 if os.environ['FAKE_VLLM'] != 'die_round2' else 5")
+sub("VLLM_START_S = 20 * 60", "VLLM_START_S = 25 if os.environ['FAKE_VLLM'] == 'hang' else 900")
 sub("torch.cuda.is_bf16_supported(including_emulation=False)", "False")
 def one(mode):
     d = tempfile.mkdtemp(); p = d + "/solve.py"; open(p, "w", encoding="utf-8").write(s); os.makedirs(d + "/w"); 

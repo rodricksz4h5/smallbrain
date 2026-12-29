@@ -58,6 +58,8 @@ Full probe (1,120 puzzles), greedy decoding, one run each:
 | Qwen3.5-2B, 10,044 mixed puzzles (round 1): rate 1e-4, rank 16, 1 epoch | 0.453 | .519 | .331 | .519 |
 | Qwen3.5-2B, 13,593 mixed puzzles (round 2A): rate 2e-4, rank 32, 1 epoch | 0.471 | .559 | .366 | .500 |
 | **Qwen3.5-2B, 13,593 mixed puzzles (round 2B): rate 1e-4, rank 16, 2 epochs** | **0.499** | .606 | .378 | .531 |
+| Qwen3.5-2B, 22,729 puzzles, 63 types (round 3A): settings of 2B | 0.477 | .553 | .388 | .498 |
+| Qwen3.5-2B, 21,571 puzzles, with public solutions (round 3B): settings of 2B | 0.468 | .622 | .316 | .508 |
 
 Training only on the given types with short solutions raised harder accuracy but cut unseen accuracy by about half. Adding teacher solutions over 44 types reversed this. The two sets also differ in size and in how coding and calendar solutions are written, so the gain cannot be credited to variety alone.
 
@@ -80,7 +82,9 @@ A second call asking an unfinished puzzle for its final answer raised a single r
 
 **Speed.** With the organisers' package versions (Python 3.14, PyTorch 2.13, vLLM 0.32, transformers 5.19) on one T4, one round over 1,120 puzzles takes about 340 s with vLLM, after about 8 to 9 minutes of start-up, against 2,048 s with transformers in an earlier test. If vLLM fails or hangs, the script falls back to transformers.
 
-TODO: round 3 (more puzzle types against the public worked solutions).
+**Round 3 did not help single answers.** Adding 19 more puzzle types and more hard examples (3A) or public worked solutions (3B) gave 0.477 and 0.468 against 0.499 for round 2B. Public solutions raised seen accuracy to .622, the best of all runs, but lowered harder accuracy to .316; harder coding fell from 7 to 0 of 40. This matches the organisers' note that fine-tuning on the given data alone hurts transfer.
+
+TODO: round 3 and averaged models with voting; round 4.
 
 ![Score by project stage](figures/stages.png)
 

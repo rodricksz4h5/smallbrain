@@ -30,8 +30,8 @@ TIME_LIMIT_S = 110 * 60                          # stop starting new batches aft
 MAX_VOTES = 40                                   # one greedy attempt + sampled ones while time allows; the majority ANSWER wins
 TEMPERATURE = 0.6
 VOTE_LIMIT_S = int(os.environ.get("SB_VOTE_LIMIT_S", 90 * 60))   # a new round of attempts starts only if it should end before this
-VLLM_START_S = 25 * 60                           # vLLM must be ready by then, otherwise the plain transformers path runs
-VLLM_FIRST_S = 50 * 60                           # the first round must be finished by then, so that the fallback still has time
+VLLM_START_S = 20 * 60                           # vLLM must be ready by then, otherwise the plain transformers path runs
+VLLM_FIRST_S = 40 * 60                           # the first round must be finished by then, so that the fallback still has time
 VLLM_STOP_S = 100 * 60                           # vLLM is stopped here at the latest; finished rounds are kept
 LOOP_REPEATS = 4                                 # stop a sequence once one reasoning line repeats this often (0 = off)
 SYSTEM = "You are an expert at logic and aptitude puzzles. Solve the puzzle step by step with brief working, then finish with a final line of the form 'ANSWER: <answer>'."
