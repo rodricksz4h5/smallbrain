@@ -49,3 +49,8 @@ def pairs(name: str, data: str, start: str = "r2b", extra: str = ""):
     fresh(); sh(f"python {V}/code/merge_lora.py {V}/base {V}/adapters/{start} /tmp/m")
     sh(f"python -u {V}/code/train_pairs.py --model /tmp/m --train {V}/data/{data} --out /tmp/r {extra} 2>&1 | stdbuf -oL tr '\\r' '\\n' | grep --line-buffered -aE '^rows|^step|rror|peak|written|limit'", SB_PROMPT=f"{V}/code/train.json")
     sh(f"mkdir -p {V}/runs/{name} {V}/adapters/{name} && cp -r /tmp/r/logs /tmp/r/adapter {V}/runs/{name}/ && python {V}/code/average_adapters.py --sum {V}/adapters/{name} {V}/adapters/{start} /tmp/r/adapter"); vol.commit()
+@app.function(cpu=0.25, memory=512, timeout=14400, image=modal.Image.debian_slim(python_version="3.12"), volumes={"/v": vol}, retries=0)
+def after(call_id: str, name: str, limit: int = 3000):
+    """Waits for a training job, then starts the voting test; runs on Modal, so it needs no laptop."""
+    modal.FunctionCall.from_id(call_id).get(); vol.reload(); assert os.path.exists(f"{V}/adapters/{name}/adapter_model.safetensors"), "no adapter"
+    c = test.spawn(name=name, limit=limit); print("started test", name, c.object_id, flush=True); c.get(); return "tested " + name

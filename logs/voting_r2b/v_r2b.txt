@@ -1,0 +1,3 @@
+.cache/mo2/r2b rounds 24 | all (0.6260053963111133, {'seen': 0.744, 'harder': 0.422, 'unseen': 0.74}) | greedy 0.495 | sampled mean 0.461 | best possible 0.873
+   votes: 4:0.560 8:0.598 12:0.609 16:0.619 20:0.625 24:0.626
+"rounds": 24 "mean_generated_tokens": 9137.633035714285 "wall_seconds": 2880.1 a0d704b37237

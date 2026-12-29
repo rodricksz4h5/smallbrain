@@ -1,0 +1,3 @@
+.cache/mo2/r4b rounds 19 | all (0.6866514251955409, {'seen': 0.8, 'harder': 0.487, 'unseen': 0.792}) | greedy 0.53 | sampled mean 0.515 | best possible 0.893
+   votes: 4:0.612 8:0.658 12:0.672 16:0.682
+"rounds": 19 "mean_generated_tokens": 9330.784821428571 "wall_seconds": 2848.2 d478ebe5b555

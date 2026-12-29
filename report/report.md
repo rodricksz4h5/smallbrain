@@ -92,11 +92,21 @@ A second call asking an unfinished puzzle for its final answer raised a single r
 | Average of 2A, 2B, 3A, 3B | .573 | .604 | .627 | .634 | 0.638 (.753 / .450 / .731), 25 rounds |
 | Round 3A | .550 | .581 | .613 | .628 | 0.628 (.713 / .444 / .742), 25 rounds |
 | Round 3B | .532 | .548 | .572 | .581 | 0.583 (.700 / .363 / .727), 28 rounds |
-| Round 2B | .562 | .601 | TODO | TODO | TODO |
+| Round 2B | .560 | .598 | .619 | .626 | 0.626 (.744 / .422 / .740), 24 rounds |
 
 With 25 attempts, some attempt is right on far more puzzles (S would be .878 for the first row) than the vote selects.
 
-TODO: round 2B with 25 votes; round 4.
+**Round 4: learning from its own right and wrong attempts.** This gave the largest gain from training since round 1. Round 2B answered 11,352 new practice puzzles 8 times each: 32% were always right, 14% never, and 54% only sometimes. From the last group we built 9,790 pairs of a right and a wrong attempt at the same puzzle, plus 620 always-solved puzzles, and trained with a preference loss plus cross-entropy on the right attempt (`src/train_pairs.py`, beta 0.1, one epoch).
+
+| Model, same probe | 1 (greedy) | 4 | 8 | 16 | All rounds: S (seen / harder / unseen) |
+|---|---|---|---|---|---|
+| Round 2B (start) | .495 | .560 | .598 | .619 | 0.626 (.744 / .422 / .740), 24 rounds |
+| Round 4B, rate 1e-4 | .530 | .612 | .658 | .682 | 0.687 (.800 / .487 / .792), 19 rounds |
+| **Round 4A, rate 5e-5** | .532 | .628 | .671 | .704 | **0.715** (.825 / .534 / .800), 19 rounds |
+
+The unseen types were not in the practice pool, so their rise from .740 to .800 is transfer. A single answer improves less (.495 to .532) than the vote does (.598 to .671 at 8 attempts), as expected from training on puzzles the model solves only sometimes.
+
+TODO: round 5 (the same step again); fresh final test.
 
 ![Score by project stage](figures/stages.png)
 
