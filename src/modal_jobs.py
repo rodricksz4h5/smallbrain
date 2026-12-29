@@ -39,3 +39,8 @@ def teacher(model: str, budget: int = 2700, pool: str = "pool_r4.jsonl", n: str 
     p = subprocess.Popen(f"python -u {V}/code/self_gen.py {V}/code/{pool} {V}/self/teacher_{model.split('/')[-1]}_{shard[0]}.jsonl {budget} /tmp/t {V}/code/teacher.json {V}/code {shard} 2>&1 | grep -avE 'it/s|Capturing|^$'", shell=True, env={**os.environ, "SELF_N": n, "SELF_LLM": kw, "SELF_BLOCK": "1024"})
     while p.poll() is None: time.sleep(120); vol.commit()
     vol.commit(); print("exit", p.returncode)
+@app.function(gpu="A100", cpu=4, memory=24000, timeout=10800, **K)
+def pairs(name: str, data: str, start: str = "r2b", extra: str = ""):
+    sh(f"python {V}/code/merge_lora.py {V}/base {V}/adapters/{start} /tmp/m")
+    try: sh(f"python -u {V}/code/train_pairs.py --model /tmp/m --train {V}/data/{data} --out /tmp/r {extra} 2>&1 | tr '\\r' '\\n' | grep -aE '^rows|^step|rror|peak|written|limit'", SB_PROMPT=f"{V}/code/train.json")
+    finally: sh(f"mkdir -p {V}/runs/{name} {V}/adapters/{name} && cp -r /tmp/r/logs /tmp/r/adapter {V}/runs/{name}/ && python {V}/code/average_adapters.py --sum {V}/adapters/{name} {V}/adapters/{start} /tmp/r/adapter"); vol.commit()

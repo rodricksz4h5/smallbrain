@@ -12,3 +12,6 @@ save_file({k: v.float() for k, v in load_file(b + "/model.safetensors").items()}
 M = [load_file(ns["merge_adapter"](b, d, d + "_m") + "/model.safetensors") for d in D + [".cache/av"]]
 e = max(float((sum(m[k] for m in M[:3]) / 3 - M[3][k]).abs().max()) for k in M[3]); c = max(float((M[0][k] - M[3][k]).abs().max()) for k in M[3])
 print("largest error", e, "| size of the updates", c); assert e < 1e-5 < c; print("AVERAGE OK")
+subprocess.run([sys.executable, "src/average_adapters.py", "--sum", ".cache/avs", D[0], D[1]], check=True)
+S = load_file(ns["merge_adapter"](b, ".cache/avs", ".cache/avs_m") + "/model.safetensors"); B = load_file(b + "/model.safetensors")
+e = max(float((M[0][k] + M[1][k] - B[k] - S[k]).abs().max()) for k in S); print("largest error of the sum", e); assert e < 1e-5; print("SUM OK")
