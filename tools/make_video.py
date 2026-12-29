@@ -50,13 +50,13 @@ good, bad = T[0]["text"], next(g["text"] for g in T if an(g["text"]) == "40")
 for x, t, tag, c in ((110, good, "Right attempt", GRN), (980, bad, "Wrong attempt", RED)):
     d.rounded_rectangle([x, 500, x + 820, 985], 14, outline=c, width=4); d.text((x + 28, 512), tag, font=B(36), fill=c); ls = wrap(d, t, M(25), 760); ls = ls if len(ls) <= 12 else ls[:9] + ["..."] + ls[-2:]
     for i, l in enumerate(ls): d.text((x + 28, 568 + i * 33), l, font=M(25), fill=INK)
-d.text((1300, 210), "A real puzzle from our final test,", font=R(30), fill=SUB); d.text((1300, 250), "shown to explain the idea", font=R(30), fill=SUB); add(im, 20)
+d.text((1300, 340), "A real puzzle from our final test,", font=R(30), fill=SUB); d.text((1300, 380), "shown to explain the idea", font=R(30), fill=SUB); add(im, 20)
 # 6 terminal
 log = open("kaggle/o15/final/r5a/log.txt", encoding="utf-8", errors="replace").read().split("\n"); keep = [l.strip()[:118] for l in log if re.match(r"merged \d+|\[vllm\] round|no time for|vLLM exit|parameters:", l.strip())]
 wrote = "wrote predictions.csv: 1890/1988 non-empty answers, 6 rounds with vllm, total 5222s"; cmd = "python solve.py --input test_inputs.jsonl --output-dir out/ --weights-dir weights/"; val = ["$ python validate.py out/predictions.csv test_inputs.jsonl out/generations.jsonl", "rows=1988 expected=1988 empty_answers=98", "VALID"]
 def term(lines, sec):
     cur[0] = 6
-    im = Image.new("RGB", (W, H), "#16181c"); d = ImageDraw.Draw(im); d.text((60, 36), "Full rehearsal: 1,988 fresh puzzles, offline, one T4 GPU", font=B(38), fill="#efefef"); d.text((60, 92), "Real output, shortened and sped up (the run took 87 minutes)", font=R(30), fill="#9c9c9c")
+    im = Image.new("RGB", (W, H), "#16181c"); d = ImageDraw.Draw(im); d.text((60, 36), "Full rehearsal: 1,988 fresh puzzles, model downloads off, one T4 GPU", font=B(38), fill="#efefef"); d.text((60, 92), "Real output, shortened and sped up (the run took 87 minutes)", font=R(30), fill="#9c9c9c")
     for i, l in enumerate(lines): d.text((60, 170 + i * 54), l, font=M(31), fill="#7fd48a" if l in ("VALID",) else "#8ab8f5" if l.startswith("$") else "#dcdcdc")
     add(im, sec)
 for n in range(0, len(cmd) + 1, 6): term(["$ " + cmd[:n] + "_"], .12)
@@ -82,7 +82,7 @@ def three(title, n, items):
         d.ellipse([110, y + 4, 180, y + 74], fill=BLUE); d.text((145, y + 39), str(i + 1), font=B(42), fill="white", anchor="mm"); d.text((215, y), a, font=B(44), fill=INK); para(d, 215, y + 62, b, R(36), 1560, SUB); y += 196
     add(im, 15)
 three("Unique features", 11, (("It learns from its own right AND wrong attempts", "We compare two attempts at the same puzzle, so the model learns to be reliable, not only able."), ("We tested on puzzle types it never trained on", "480 of our 1,120 test puzzles. This stopped us from building a model that only memorises."), ("The time limit becomes accuracy", "Many quick attempts and one vote, all inside two hours on one GPU."), ("We learned from our failures", "Short, compact lessons made it worse. A small model needs every small step written out.")))
-three("Merits and selling points", 12, (("Small and private", "1.88 billion parameters. Runs fully offline on one 16 GB GPU."), ("Reliable", "If the fast engine fails, a backup takes over. Six failure cases are tested."), ("Reproducible", "Training data, code, settings, logs and file fingerprints are all in the repository."), ("Honest", "The final score comes from 1,988 fresh puzzles, not the ones we used while building.")))
+three("Merits and selling points", 12, (("Small and private", "1.88 billion parameters. Built to run without internet on one 16 GB GPU."), ("Reliable", "If the fast engine fails, a backup takes over. Six failure cases are tested."), ("Reproducible", "Training data, code, settings, logs and file fingerprints are all in the repository."), ("Honest", "The final score comes from 1,988 fresh puzzles, not the ones we used while building.")))
 L = [(p, s) for g in ORDER for c, p, s in L if c == g]; tot = sum(s for _, s in L); L[-1] = (L[-1][0], round(L[-1][1] + 179 - tot, 2)); print("last slide", L[-1][1])
 tot = sum(s for _, s in L); open(f"{D}/l.txt", "w").write("".join(f"file '{os.path.abspath(p)}'\nduration {s}\n".replace("\\", "/") for p, s in L) + f"file '{os.path.abspath(L[-1][0])}'\n".replace("\\", "/")); print("seconds", round(tot, 1), "log lines", len(keep)); assert 178 < tot < 179.5 and L[-1][1] >= 7
 r = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{D}/l.txt", "-vf", "fps=15,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-t", str(round(tot, 1)), "report/demo_silent.mp4"], capture_output=True, text=True); print(r.stderr[-500:], os.path.getsize("report/demo_silent.mp4") >> 10, "KB")

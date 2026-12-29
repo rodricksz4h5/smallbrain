@@ -3,7 +3,7 @@
 Qwen3.5-2B (text part, **1,881,825,088 parameters**), fine-tuned in three stages, answering each puzzle several times with a majority vote.
 Score on 1,988 fresh puzzles of our own: **0.674** (seen .821, harder .503, unseen .723), 87 minutes on one Tesla T4.
 
-Report: `report/report.pdf` · Demo video: VIDEO_LINK · Weights: https://www.kaggle.com/datasets/zrodricks/smallbrain-blindspot-weights/versions/1
+Report: `report/report.pdf` · Demo video: https://www.youtube.com/watch?v=l26oBvvaTBo · Weights: https://www.kaggle.com/datasets/zrodricks/smallbrain-blindspot-weights/versions/1
 
 ## Models used
 | Model | Role | Licence |
