@@ -108,7 +108,7 @@ The unseen types were not in the practice pool, so their rise from .740 to .800 
 
 **Round 5: the same step again.** Round 4A practised on 7,746 new puzzles, which gave 5,371 pairs. At 10 attempts S rises from 0.683 (round 4A, mean over random subsets of its rounds) to 0.694 (95% bootstrap interval of the difference -0.015 to 0.037). The gain is larger with few attempts (1: .533 to .579; 4: .631 to .663) and shrinks with more, so the second repetition mostly makes single answers more reliable.
 
-**Round 6: a negative result.** The practice answers of round 4A showed styles it almost never solves, such as word sums and decoding (1 to 2 of 8 right). We wrote 2,310 worked solutions with a fixed method; the 1,980 made from public puzzles all match the official answers. Trained on top of round 5, the model used the method but scored worse: at 6 attempts S fell from 0.684 to 0.644, and seen coding fell from 27 to 11 of 40. Its answers show why. Our solutions listed letter values and differences without writing each small step, and the model then makes slips such as S = 15 instead of 19. The earlier style, which writes "S=19, 23-19=4", is longer but more accurate. For a model of this size, a correct and short solution is not enough: every small step has to be on the page. Round 3B, trained on the compact public solutions, lost harder coding in the same way (7 to 0 of 40).
+**Round 6: a negative result.** The practice answers of round 4A showed styles it almost never solves, such as word sums and decoding (1 to 2 of 8 right). We wrote 2,310 worked solutions with a fixed method; the 1,780 made from public puzzles all match the official answers. Trained on top of round 5, the model used the method but scored worse: at 6 attempts S fell from 0.684 to 0.644, and seen coding fell from 27 to 11 of 40. Its answers show why. Our solutions listed letter values and differences without writing each small step, and the model then makes slips such as S = 15 instead of 19. The earlier style, which writes "S=19, 23-19=4", is longer but more accurate. For a model of this size, a correct and short solution is not enough: every small step has to be on the page. Round 3B, trained on the compact public solutions, lost harder coding in the same way (7 to 0 of 40).
 
 TODO: fresh final test.
 
@@ -134,7 +134,7 @@ Rounds 1 to 3 ran on free Kaggle Tesla T4 GPUs, one GPU per model. Rounds 4 to 6
 | Round 2B | 3.50 |
 | Round 3A, 3B | about 5.7 each |
 | Round 4A, 4B (NVIDIA A100, Modal) | 0.82 each |
-| Round 5, round 6 (A100) | about 0.5 each |
+| Round 5, round 6 (A100) | 0.55, 0.33 |
 
 Teacher data took about 5 GPU hours for rounds 1 and 2 (two Kaggle T4s) and about 8 for round 3 (two Kaggle T4s and one free Colab T4).
 
