@@ -1,0 +1,11 @@
+{
+ "gpus": [
+  "NVIDIA A100-SXM4-40GB"
+ ],
+ "wall_seconds": 1191,
+ "gpu_hours": 0.331,
+ "global_steps": 257,
+ "weight_sha256": {
+  "adapter/adapter_model.safetensors": "05c4a7635964bb1e8cfe8540bb41fe9475d639f277100ef5e018989343cf44f0"
+ }
+}

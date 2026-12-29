@@ -80,7 +80,7 @@ Mean score of round 2B by number of attempts (greedy plus random subsets of the 
 
 A second call asking an unfinished puzzle for its final answer raised a single round 1 pass from 0.452 to 0.460, but with 5 votes only from 0.523 to 0.524. We left it out.
 
-**Speed.** With the organisers' package versions (Python 3.14, PyTorch 2.13, vLLM 0.32, transformers 5.19) on one T4, one round over 1,120 puzzles takes about 340 s with vLLM, after about 8 to 9 minutes of start-up, against 2,048 s with transformers in an earlier test. If vLLM fails or hangs, the script falls back to transformers.
+**Speed.** With the organisers' package versions (Python 3.14, PyTorch 2.13, vLLM 0.32, transformers 5.19) on one T4, one round over 1,120 puzzles takes about 340 s with vLLM, after about 8 to 9 minutes of start-up, against 2,048 s with transformers in an earlier test. On an NVIDIA L4, the same generation as the organisers' RTX 4000 Ada, start-up plus the first round took 492 s and later rounds about 245 s, so we expect about 11 rounds for 2,000 puzzles there. On newer GPUs vLLM's default sampler compiles code at run time and crashed without a CUDA compiler; the T4 never showed this. Our script turns that sampler off. If vLLM fails or hangs, the script falls back to transformers.
 
 **Round 3 did not help single answers.** Adding 19 more puzzle types and more hard examples (3A) or public worked solutions (3B) gave 0.477 and 0.468 against 0.499 for round 2B. Public solutions raised seen accuracy to .622, the best of all runs, but lowered harder accuracy to .316; harder coding fell from 7 to 0 of 40. This matches the organisers' note that fine-tuning on the given data alone hurts transfer.
 
@@ -106,7 +106,11 @@ With 25 attempts, some attempt is right on far more puzzles (S would be .878 for
 
 The unseen types were not in the practice pool, so their rise from .740 to .800 is transfer. A single answer improves less (.495 to .532) than the vote does (.598 to .671 at 8 attempts), as expected from training on puzzles the model solves only sometimes.
 
-TODO: round 5 (the same step again); fresh final test.
+**Round 5: the same step again.** Round 4A practised on 7,746 new puzzles, which gave 5,371 pairs. At 10 attempts S rises from 0.683 (round 4A, mean over random subsets of its rounds) to 0.694 (95% bootstrap interval of the difference -0.015 to 0.037). The gain is larger with few attempts (1: .533 to .579; 4: .631 to .663) and shrinks with more, so the second repetition mostly makes single answers more reliable.
+
+**Round 6: a negative result.** The practice answers of round 4A showed styles it almost never solves, such as word sums and decoding (1 to 2 of 8 right). We wrote 2,310 worked solutions with a fixed method; the 1,980 made from public puzzles all match the official answers. Trained on top of round 5, the model used the method but scored worse: at 6 attempts S fell from 0.684 to 0.644, and seen coding fell from 27 to 11 of 40. Its answers show why. Our solutions listed letter values and differences without writing each small step, and the model then makes slips such as S = 15 instead of 19. The earlier style, which writes "S=19, 23-19=4", is longer but more accurate. For a model of this size, a correct and short solution is not enough: every small step has to be on the page. Round 3B, trained on the compact public solutions, lost harder coding in the same way (7 to 0 of 40).
+
+TODO: fresh final test.
 
 ![Score by project stage](figures/stages.png)
 
@@ -119,7 +123,7 @@ Round 2B (to be replaced with the final model):
 - **Cause seen in wrong answers.** We read 8 wrong answers on harder puzzles. In the coding examples, the model applied the one rule our worked solutions taught (shifts that grow by a fixed step) to codes that follow another rule. In one of the two calendar examples it counted days one by one and lost track of the month; in the other it assumed a wrong weekday for the 1st. Our generated solutions did not cover those question styles, so round 3 tests adding the public worked solutions, which do.
 
 ## 7. Compute
-All training ran on free Kaggle Tesla T4 GPUs, one GPU per model.
+Rounds 1 to 3 ran on free Kaggle Tesla T4 GPUs, one GPU per model. Rounds 4 to 6 and most voting tests ran on Modal (A100, A10G, L4; about 30 US dollars of free credit). Round 4 used 5.8 GB of GPU memory in a trial, so it also fits a free Kaggle T4.
 
 | Run | GPU hours |
 |---|---|
@@ -128,10 +132,13 @@ All training ran on free Kaggle Tesla T4 GPUs, one GPU per model.
 | Round 1, Qwen3.5-2B | 1.39 |
 | Round 2A | 1.80 |
 | Round 2B | 3.50 |
+| Round 3A, 3B | about 5.7 each |
+| Round 4A, 4B (NVIDIA A100, Modal) | 0.82 each |
+| Round 5, round 6 (A100) | about 0.5 each |
 
 Teacher data took about 5 GPU hours for rounds 1 and 2 (two Kaggle T4s) and about 8 for round 3 (two Kaggle T4s and one free Colab T4).
 
-TODO: round 3 training hours, final inference time.
+TODO: final inference time.
 
 ## 8. Limits
 - All scores here are from our own probe, not the hidden test. We also used the probe to choose between models and settings, so the final number may be optimistic.
