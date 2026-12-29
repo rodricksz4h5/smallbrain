@@ -16,6 +16,8 @@ Weights link, parameter count and SHA-256: TODO
 | Path | Purpose |
 |---|---|
 | `submission/solve.py` | Inference: the only file needed to reproduce predictions |
+| `src/make_text_only.py` | Copies the text part of Qwen3.5-2B and checks that every tensor is unchanged |
+| `src/average_adapters.py` | Averages several adapters into one (tested as an option) |
 | `src/train.py` | LoRA fine-tuning (based on the organisers' `train_sft.py`) |
 | `data_gen/hard.py`, `hard2.py` | Puzzles above level 3 with worked solutions written by code |
 | `data_gen/families.py` | 19 additional puzzle types |
@@ -49,7 +51,13 @@ Round 1 took 1.39 GPU hours for Qwen3.5-2B. Configuration, loss log and weight h
 TODO: replace with the final round.
 
 ## Parameter count
-We use only the text part of Qwen3.5-2B: 1,881,825,088 parameters at inference, as counted by the starter kit's `n_params`. The vision part is never loaded. The LoRA adapter is merged into the base weights when the model loads.
+We use only the text part of Qwen3.5-2B: 1,881,825,088 parameters at inference, as counted by the starter kit's `n_params`. The vision part and the extra prediction head are not in our weights at all (`logs/base_weights.json` lists the comparison with the original download). The LoRA adapter is merged into the base weights before the model loads, so only one set of weights is used.
+
+## How answers are produced
+1. Every puzzle is sent to the model once with greedy decoding, then again with sampling, one full round at a time, at most 1,024 new tokens per attempt.
+2. No new round starts unless it should finish within 90 minutes of the start.
+3. The most frequent `ANSWER:` line wins; ties go to the earliest attempt. All attempts are in `generations.jsonl`.
+4. vLLM runs in its own process. If it fails or hangs, the script continues with transformers.
 
 ## Data sources
 - Organisers' `train.jsonl`

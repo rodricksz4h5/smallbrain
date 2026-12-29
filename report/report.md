@@ -1,7 +1,13 @@
 # Report (DRAFT, limit 4 pages)
 
 ## 1. Approach
-TODO after the final model is chosen.
+We fine-tune the text part of Qwen3.5-2B (1,881,825,088 parameters) with LoRA and let it answer each puzzle several times. The most frequent answer wins. Three ideas carry most of the result:
+
+1. **Measure transfer, not memory.** Before training we built a probe in which 480 of 1,120 puzzles come from 12 types that never enter the training data. It showed early that training only on the given types makes a model better at those types and worse at new ones.
+2. **Short, checkable reasoning over many types.** The training set mixes two sources. Code-written solutions teach explicit search on harder puzzles: write each deduction, try a case, rule it out. Verified solutions from a larger open model add variety: we keep only those whose final answer is correct.
+3. **Spend the time limit on independent attempts.** One vLLM round takes under 6 minutes on a T4, so many rounds fit in the 120 minutes. Voting was our largest single gain.
+
+At inference no code reads, parses or solves a puzzle. The text goes to the model unchanged inside a fixed prompt, and code compares only the model's own `ANSWER:` lines.
 
 ## 2. How we measured
 We built a 1,120-puzzle probe before training: 320 seen-type puzzles from the public dev set, 320 harder than level 3, and 480 across 12 types that are never trained on during validation. The objective is S = seen^0.3 x harder^0.3 x unseen^0.4. A change is kept only if S rises and no split falls by more than 0.03.
@@ -26,6 +32,15 @@ Prompt screen on a 280-puzzle subset (small sample, S):
 | LFM3-1.7B | 0.141 | not run | 0.262 |
 
 ## 4. Training data
+| Source | Round 2 | Round 3A | Round 3B |
+|---|---|---|---|
+| Teacher solutions (Qwen3.5-4B, answer checked) | 8,972 | 15,034 | 12,471 |
+| Our code-written solutions, harder than level 3 | 4,621 | 7,695 | 4,622 |
+| Public worked solutions, levels 2 and 3 | 0 | 0 | 4,478 |
+| **Total (puzzle types)** | 13,593 (44) | 22,729 (63) | 21,571 (63) |
+
+Teacher puzzles come from the public training set, from 39 puzzle types we wrote, and from reasoning-gym (Apache-2.0). For each puzzle we keep the shortest correct solution, because unfinished answers were the main weakness of the untrained model. No probe question and no unseen probe type is in any training file; a script checks this.
+
 Harder puzzles are solved by a constraint tracer that writes each deduction, and that tries and rules out cases only when stuck.
 Checks: 400 each of seating, scheduling, direction and calendar re-solved by separate code (all match); 1,000 blood-relation answers re-derived from the text (all match). Coding, series and arithmetic were checked for format and by reading samples only.
 
@@ -84,4 +99,11 @@ All training ran on free Kaggle Tesla T4 GPUs, one GPU per model.
 | Round 2A | 1.80 |
 | Round 2B | 3.50 |
 
-TODO: teacher data (Kaggle, and one free Colab T4), round 3, evaluation and inference time.
+Teacher data took about 5 GPU hours for rounds 1 and 2 (two Kaggle T4s) and about 8 for round 3 (two Kaggle T4s and one free Colab T4).
+
+TODO: round 3 training hours, final inference time.
+
+## 8. Limits
+- All scores here are from our own probe, not the hidden test. We also used the probe to choose between models and settings, so the final number may be optimistic.
+- Our harder puzzles are our own idea of "harder than level 3"; the hidden split may differ.
+- Voting helps only when the right answer is the most frequent one. For round 2B, 8 attempts contain a correct answer far more often (S would be .782) than the vote selects it (.601). A better way to choose, still using only the model, is the clearest next step.
