@@ -16,3 +16,4 @@ kaggle/ds*/
 out/
 *.safetensors
 *.log
+report/demo_silent.mp4

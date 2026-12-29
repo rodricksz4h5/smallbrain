@@ -1,6 +1,6 @@
 # Small Brain, Big Reasoning: learning from its own right and wrong attempts
 
-**[TEAM NAME], [NAME]** · Innov-AI-tion 2027
+**Team BlindSpot** · Innov-AI-tion 2027
 
 **Result.** The text part of Qwen3.5-2B (1,881,825,088 parameters), fine-tuned in three stages and answering by majority vote, scores **S = 0.674** (seen .821, harder .503, unseen .723) on 1,988 fresh puzzles that we used only for the final comparison. The untrained Qwen3-1.7B scores 0.28 on our probe. The full run took 87 minutes on one T4 with the organisers' package versions.
 
