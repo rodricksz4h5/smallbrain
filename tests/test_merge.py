@@ -3,7 +3,7 @@ import shutil, torch
 from safetensors.torch import load_file, save_file
 from transformers import AutoModelForCausalLM as M
 from peft import PeftModel
-ns = {"__name__": "x"}; exec(compile(open("submission/solve_fast.py", encoding="utf-8").read(), "f", "exec"), ns)
+ns = {"__name__": "x"}; exec(compile(open("submission/solve.py", encoding="utf-8").read(), "f", "exec"), ns)
 b, a, o = ".cache/tiny35/base", ".cache/tm_adapter", ".cache/tm_out"
 shutil.rmtree(a, ignore_errors=True); shutil.copytree(".cache/reh_ta/adapter", a); torch.manual_seed(0)
 save_file({k: torch.randn_like(v) * .1 for k, v in load_file(a + "/adapter_model.safetensors").items()}, a + "/adapter_model.safetensors")

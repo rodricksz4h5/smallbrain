@@ -1,23 +1,34 @@
 # Small Brain, Big Reasoning: submission
 
-> DRAFT. Items marked TODO depend on runs that have not finished.
+Qwen3.5-2B (text part, **1,881,825,088 parameters**), fine-tuned in three stages, answering each puzzle several times with a majority vote.
+Score on 1,988 fresh puzzles of our own: **0.674** (seen .821, harder .503, unseen .723), 87 minutes on one Tesla T4.
 
-Fine-tuning an open model of at most 2.0B parameters to solve logic and aptitude puzzles.
+Report: `report/report.pdf` · Demo video: VIDEO_LINK · Weights: WEIGHTS_LINK
 
-## Run
+## Setup and run
+1. Download the weights from the link above into `weights/`, so that `weights/base/` and `weights/adapter/` exist.
+2. Install the packages and run:
 ```
 pip install -r submission/requirements.txt
 python submission/solve.py --input test_inputs.jsonl --output-dir out/ --weights-dir weights/
 ```
-`weights/base` holds the base model; `weights/adapter` (optional) holds the LoRA adapter.
-Weights link, parameter count and SHA-256: TODO
+This writes `predictions.csv`, `generations.jsonl` and `run_info.json`. It needs one NVIDIA GPU with 16 GB or more, and no internet. Tested with Python 3.14, PyTorch 2.13, vLLM 0.32, transformers 5.19 and peft 0.22.
+
+| Weight file | SHA-256 |
+|---|---|
+| `base/model.safetensors` | `42ea897f479a1f3b7f73b828c4c88ceeae31b49bd6f7c93837b139a5ce4d2064` |
+| `adapter/adapter_model.safetensors` | `13f96ecd7d5511b691a8c35b771c2bcc5d838fe4fbf1d10f41cc1121de377de4` |
+
+No secret keys or `.env` values are needed to run anything here.
 
 ## Layout
 | Path | Purpose |
 |---|---|
 | `submission/solve.py` | Inference: the only file needed to reproduce predictions |
 | `src/make_text_only.py` | Copies the text part of Qwen3.5-2B and checks that every tensor is unchanged |
-| `src/average_adapters.py` | Averages several adapters into one (tested as an option) |
+| `src/average_adapters.py` | Adds or averages adapters of the same base |
+| `src/train_pairs.py` | Stages 2 and 3: preference training on the model's own attempts |
+| `data_gen/self_gen.py`, `build_pairs.py` | Practice answers, and pairs of a right and a wrong attempt |
 | `src/train.py` | LoRA fine-tuning (based on the organisers' `train_sft.py`) |
 | `data_gen/hard.py`, `hard2.py` | Puzzles above level 3 with worked solutions written by code |
 | `data_gen/families.py` | 19 additional puzzle types |
@@ -25,30 +36,42 @@ Weights link, parameter count and SHA-256: TODO
 | `data_gen/rg_pool.py` | Puzzles from reasoning-gym (Apache-2.0) |
 | `data_gen/teacher.py` | Solutions from Qwen3.5-4B, kept only when the answer is correct |
 | `data_gen/build_sft.py` | Builds the training set and removes any probe question |
-| `bench/` | Our 1,120-puzzle probe: seen, harder and unseen types |
+| `bench/` | Our 1,120-puzzle probe and the fresh 1,988-puzzle final test |
 | `tests/` | Independent re-solvers and flow tests |
 
 ## Reproduce training
-Hardware: one Tesla T4 per model (free Kaggle). The exact training files are in `data/`, so steps 1 to 3 are needed only to rebuild them.
-
-1. Generate puzzles: `python data_gen/hard.py 1000`, `python data_gen/redo.py 1200 coding calendar`, `python data_gen/hard2.py 1000`, `python data_gen/rg_pool.py`
-2. Teacher solutions (vLLM, one process per GPU): `python data_gen/teacher.py ROOT OUT GPU 9000 Qwen3.5-4B`. This step has a time limit and samples text, so a rerun gives similar but not identical solutions.
-3. Build the training files (`train.jsonl` is the public set from the starter kit):
-   - Round 1: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r1.jsonl 0 200 400`. The file we used also held 31 repeated questions, which the script now removes.
-   - Round 2: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r2.jsonl 0 900 600`
-   - Round 3A: `python data_gen/build_sft.py "ROUND2/teacher_*.jsonl,KAGGLE3/teacher_*.jsonl,COLAB3/teacher_2.jsonl" train.jsonl data/sft_r3a.jsonl 0 330 1200 2`
-   - Round 3B: the same command with `data/sft_r3b.jsonl 560 260 600 2`, which adds 560 public worked solutions of difficulty 2 or 3 per type
-   - Round 3 teacher solutions come from `python data_gen/teacher_r3.py ROOT OUT G SECONDS Qwen3.5-4B`, run on two Kaggle T4s (G = 0, 1) and one free Colab T4 (G = 2)
-   - Check: `python tests/check_r3.py TEACHER_GLOBS FILE...` tests for probe questions, repeats and wrong answers
-4. Text-only base model: `python src/make_text_only.py downloads/ weights/base`
-5. Train (round 1, Qwen3.5-2B):
+The exact training files are in `data/`, so the final weights need only steps 1, 2, 4 and 6 and the adapter sums. Package versions: `requirements-train.txt`. Hardware used: one Tesla T4 (Kaggle) for step 2, one A100 (Modal) for steps 4 and 6. A trial of step 4 used 5.8 GB of GPU memory, so a free Kaggle T4 is enough. Configurations, loss logs, GPU hours and weight hashes are in `logs/round2_r2b`, `logs/round4_r4a` and `logs/round5_r5a`. GPU training is not bit-for-bit repeatable, so a new run gives slightly different weights.
 ```
-python src/train.py --model weights/base --train data/sft_r1.jsonl --out runs/r1 \
-  --n 20000 --max-len 1400 --lr 1e-4 --epochs 1 --rank 16 --targets all-linear --seed 0
-```
-Round 1 took 1.39 GPU hours for Qwen3.5-2B. Configuration, loss log and weight hashes for each run are in `logs/`.
+# 1. text-only base model, compared tensor by tensor with the original
+python src/make_text_only.py downloads/ weights/base
+export SB_PROMPT=prompts/train.json
 
-TODO: replace with the final round.
+# 2. stage 1: varied worked solutions (3.5 GPU hours on a T4)
+python src/train.py --model weights/base --train data/sft_r2.jsonl --out runs/r2b --n 20000 --max-len 1400 --targets all-linear --lr 1e-4 --rank 16 --epochs 2
+
+# 3. (optional, output is in data/pairs_r4.jsonl) practice answers and pairs
+python src/merge_lora.py weights/base runs/r2b/adapter merged/r2b
+python data_gen/self_gen.py data/pool_r4.jsonl self_r4.jsonl 5400 merged/r2b prompts/train.json KIT_DIR
+python data_gen/build_pairs.py self_r4.jsonl data/pairs_r4.jsonl
+
+# 4. stage 2: learn from its own right and wrong attempts, then add the two adapters
+python src/merge_lora.py weights/base runs/r2b/adapter merged/r2b
+python src/train_pairs.py --model merged/r2b --train data/pairs_r4.jsonl --out runs/r4a --lr 5e-5
+python src/average_adapters.py --sum adapters/r4a runs/r2b/adapter runs/r4a/adapter
+
+# 5. (optional, output is in data/pairs_r5.jsonl) the same as step 3 with adapters/r4a and data/pool_r5.jsonl
+
+# 6. stage 3: the same step again
+python src/merge_lora.py weights/base adapters/r4a merged/r4a
+python src/train_pairs.py --model merged/r4a --train data/pairs_r5.jsonl --out runs/r5a --lr 5e-5
+python src/average_adapters.py --sum weights/adapter adapters/r4a runs/r5a/adapter
+```
+`data/sft_r2.jsonl` was made in three steps:
+1. Puzzles: `python data_gen/hard.py 1000`, `python data_gen/redo.py 1200 coding calendar`, `python data_gen/hard2.py 1000`, `python data_gen/rg_pool.py`
+2. Teacher solutions: `python data_gen/teacher.py ROOT OUT GPU 9000 Qwen3.5-4B`. It has a time limit and samples text, so a rerun gives similar, not identical, solutions.
+3. Training file: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r2.jsonl 0 900 600`
+
+Practice puzzles: `data_gen/pool_r4.py` (set `ROUND=5` for stage 3). `KIT_DIR` is the organisers' starter kit. Other experiments (rounds 1, 2A, 3, 4B and 6) are described in the report and `report/full_notes.md`, with logs in `logs/`.
 
 ## Parameter count
 We use only the text part of Qwen3.5-2B: 1,881,825,088 parameters at inference, as counted by the starter kit's `n_params`. The vision part and the extra prediction head are not in our weights at all (`logs/base_weights.json` lists the comparison with the original download). The LoRA adapter is merged into the base weights before the model loads, so only one set of weights is used.

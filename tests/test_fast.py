@@ -1,6 +1,6 @@
-"""submission/solve_fast.py on CPU with a fake vLLM: normal run, crash, hang at start, death in round 3; the fallback uses a tiny real model."""
+"""submission/solve.py on CPU with a fake vLLM: normal run, crash, hang at start, death in round 3; the fallback uses a tiny real model."""
 import concurrent.futures as cf, csv, json, os, subprocess, sys, tempfile
-s = open("submission/solve_fast.py", encoding="utf-8").read()
+s = open("submission/solve.py", encoding="utf-8").read()
 def sub(a, b):
     global s
     assert s.count(a) == 1, a; s = s.replace(a, b)

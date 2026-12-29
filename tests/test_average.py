@@ -1,7 +1,7 @@
 """The averaged adapter must equal the mean of the separately merged models."""
 import glob, json, shutil, subprocess, sys, torch
 from safetensors.torch import load_file, save_file
-ns = {"__name__": "x"}; exec(compile(open("submission/solve_fast.py", encoding="utf-8").read(), "f", "exec"), ns)
+ns = {"__name__": "x"}; exec(compile(open("submission/solve.py", encoding="utf-8").read(), "f", "exec"), ns)
 D = []
 for i in range(3):
     d = f".cache/av{i}"; shutil.rmtree(d, ignore_errors=True); shutil.copytree(".cache/reh_ta/adapter", d); torch.manual_seed(i)

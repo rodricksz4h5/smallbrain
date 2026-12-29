@@ -36,7 +36,7 @@ cell = lambda s: dict(cell_type="code", metadata={}, source=s, outputs=[], execu
 json.dump(dict(nbformat=4, nbformat_minor=5, metadata=dict(accelerator="GPU", colab=dict(gpuType="T4"), kernelspec=dict(name="python3", display_name="Python 3")), cells=[{**cell(c), "id": f"b{i}"} for i, c in enumerate((C1, C2, C3))]), open("teammate/colab_final.ipynb", "w"), indent=1)
 if A:
     with zipfile.ZipFile("teammate/colab_final.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        z.write("submission/solve_fast.py", "solve_fast.py"); z.write("src/make_text_only.py", "make_text_only.py"); z.write("bench/final_inputs.jsonl", "final_inputs.jsonl"); z.writestr("order.json", json.dumps(list(A)))
+        z.write("submission/solve.py", "solve_fast.py"); z.write("src/make_text_only.py", "make_text_only.py"); z.write("bench/final_inputs.jsonl", "final_inputs.jsonl"); z.writestr("order.json", json.dumps(list(A)))
         for n, d in A.items():
             for f in ("adapter_config.json", "adapter_model.safetensors"): z.write(f"{d}/{f}", f"adapters/{n}/{f}")
     print("zip MB", os.path.getsize("teammate/colab_final.zip") >> 20, list(A))
