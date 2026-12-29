@@ -1,0 +1,9 @@
+# Versions that trained rounds 1 to 4 (Kaggle T4 for 1 to 3, Modal A100 for 4)
+torch==2.11.0
+transformers==5.27.1
+peft==0.22.0
+accelerate==1.16.0
+kernels
+triton
+einops
+safetensors
