@@ -54,3 +54,5 @@ def after(call_id: str, name: str, limit: int = 3000):
     """Waits for a training job, then starts the voting test; runs on Modal, so it needs no laptop."""
     modal.FunctionCall.from_id(call_id).get(); vol.reload(); assert os.path.exists(f"{V}/adapters/{name}/adapter_model.safetensors"), "no adapter"
     c = test.spawn(name=name, limit=limit); print("started test", name, c.object_id, flush=True); c.get(); return "tested " + name
+@app.function(gpu="L4", cpu=4, memory=16000, timeout=7300, **K)
+def test_l4(name: str, limit: int = 1200, inputs: str = "final_inputs.jsonl"): _test(name, limit, inputs)      # same GPU generation as the organisers' RTX 4000 Ada
