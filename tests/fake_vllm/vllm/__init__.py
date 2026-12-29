@@ -7,6 +7,8 @@ class _O: pass
 class LLM:
     def __init__(self, *a, **k):
         self.n = 0
+        assert os.environ["VLLM_USE_FLASHINFER_SAMPLER"] == "0"
+        if M == "crash_once" and not k.get("enforce_eager"): raise RuntimeError("fake crash with normal settings")
         if M == "crash": raise RuntimeError("fake vLLM crash")
         if M == "hang": time.sleep(600)
     def generate(self, prompts, sp, use_tqdm=False):

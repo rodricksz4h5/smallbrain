@@ -19,9 +19,10 @@ def one(mode):
     v = subprocess.run([sys.executable, "starter_kit/small_brain_big_reasoning_starter_kit/validate.py", d + "/out/predictions.csv", d + "/in.jsonl", d + "/out/generations.jsonl"], capture_output=True, text=True)
     assert sorted(os.listdir(d + "/out")) == ["generations.jsonl", "predictions.csv", "run_info.json"], os.listdir(d + "/out"); assert mode == "crash" or ("merged" in r.stdout and I["adapter_params_before_merge"] > 0), r.stdout
     return mode, I["engine"], I["rounds"], A, v.returncode, v.stdout.strip().split("\n")[-1]
-with cf.ThreadPoolExecutor(5) as ex: R = {r[0]: r for r in ex.map(one, ["ok", "crash", "hang", "die_round2", "hang_round0"])}
+with cf.ThreadPoolExecutor(6) as ex: R = {r[0]: r for r in ex.map(one, ["ok", "crash", "hang", "die_round2", "hang_round0", "crash_once"])}
 for r in R.values(): print(r)
 assert R["ok"][1:3] == ("vllm", 3) and R["ok"][3] == {"q0": "7", "q1": "a1", "q2": "a2", "q3": "a3"}
 assert R["die_round2"][1:3] == ("vllm", 2) and R["die_round2"][3]["q0"] == "5"
 assert R["crash"][1:3] == R["hang"][1:3] == R["hang_round0"][1:3] == ("transformers", 3) and all(r[4] == 0 for r in R.values())
+assert R["crash_once"][1:4] == R["ok"][1:4]
 print("ALL OK")

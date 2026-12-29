@@ -32,6 +32,7 @@ TEMPERATURE = 0.6
 VOTE_LIMIT_S = int(os.environ.get("SB_VOTE_LIMIT_S", 90 * 60))   # a new round of attempts starts only if it should end before this
 VLLM_START_S = 20 * 60                           # vLLM must be ready by then, otherwise the plain transformers path runs
 VLLM_FIRST_S = 40 * 60                           # the first round must be finished by then, so that the fallback still has time
+VLLM_RETRY_S = 15 * 60                           # a second vLLM attempt is made only if the first one failed before this
 VLLM_STOP_S = 100 * 60                           # vLLM is stopped here at the latest; finished rounds are kept
 LOOP_REPEATS = 4                                 # stop a sequence once one reasoning line repeats this often (0 = off)
 SYSTEM = "You are an expert at logic and aptitude puzzles. Solve the puzzle step by step with brief working, then finish with a final line of the form 'ANSWER: <answer>'."
@@ -177,7 +178,7 @@ def vllm_worker(rows, out_path, t0):
     model_dir = merge_adapter(BASE_MODEL, ADAPTER, out_path + ".model") if ADAPTER else BASE_MODEL
     tok = AutoTokenizer.from_pretrained(BASE_MODEL)
     llm = LLM(model_dir, dtype="bfloat16" if bf16 else "float16", max_model_len=4096, gpu_memory_utilization=0.85,
-              max_num_seqs=128, seed=0)
+              max_num_seqs=128, seed=0, **(dict(enforce_eager=True, attention_config={"backend": "TRITON_ATTN"}) if os.environ.get("SB_SAFE") == "1" else {}))
     prompts = [prompt(tok, r["question"]) for r in rows]
     with open(out_path, "a", encoding="utf-8") as f:
         f.write(json.dumps({"ready": round(time.time() - t0, 1)}) + "\n"); f.flush()
@@ -216,10 +217,22 @@ def read_rounds(path):
 
 
 def run_vllm(input_path, out_dir, t0):
+    """Normal settings first; after an early crash, one retry with the simplest settings."""
+    for safe in ("0", "1"):
+        if safe == "1" and time.time() - t0 > VLLM_RETRY_S:
+            break
+        rounds = run_vllm_once(input_path, out_dir, t0, safe)
+        if rounds:
+            return rounds
+    return {}
+
+
+def run_vllm_once(input_path, out_dir, t0, safe):
     path = os.path.join(out_dir, "vllm_rounds.tmp")
     if os.path.exists(path):
         os.remove(path)
-    env = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "VLLM_NO_USAGE_STATS": "1",
+    env = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "VLLM_NO_USAGE_STATS": "1", "SB_SAFE": safe,
+           "VLLM_USE_FLASHINFER_SAMPLER": "0",          # that sampler compiles code at run time and crashes without nvcc
            "VLLM_WORKER_MULTIPROC_METHOD": "spawn", "PYTHONUTF8": "1"}
     env.setdefault("CUDA_VISIBLE_DEVICES", "0")
     cmd = [sys.executable, os.path.abspath(__file__), "--vllm-worker", path, "--input", os.path.abspath(input_path),

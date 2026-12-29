@@ -4,7 +4,7 @@ import json, os, subprocess, sys, time
 import modal
 app = modal.App("smallbrain-tmp"); vol = modal.Volume.from_name("smallbrain-tmp", create_if_missing=True)
 image = modal.Image.debian_slim(python_version="3.12").pip_install("vllm==0.32.0", "transformers==5.19.*", "peft==0.22.*", "accelerate")
-V, K = "/v", dict(image=image, volumes={"/v": vol}, retries=0)
+V, K = "/v", dict(image=image.env({"VLLM_USE_FLASHINFER_SAMPLER": "0"}), volumes={"/v": vol}, retries=0)
 def sh(c, **e):
     print("$", c, flush=True); subprocess.run(c, shell=True, check=True, env={**os.environ, "PYTHONUTF8": "1", **e})
 @app.function(cpu=4, memory=20000, timeout=1500, **K)
@@ -19,9 +19,9 @@ def test(name: str, limit: int = 3000, inputs: str = "probe_inputs.jsonl"): _tes
 @app.function(gpu="A100", cpu=4, memory=24000, timeout=7300, **K)
 def test_a100(name: str, limit: int = 1800, inputs: str = "probe_inputs.jsonl"): _test(name, limit, inputs)
 @app.function(gpu="A100", cpu=4, memory=24000, timeout=9000, **K)
-def selfgen(adapter: str, budget: int = 5400):
+def selfgen(adapter: str, budget: int = 5400, shard: str = "0/1", pool: str = "pool_r4.jsonl"):
     os.makedirs(f"{V}/self", exist_ok=True); sh(f"python {V}/code/merge_lora.py {V}/base {V}/adapters/{adapter} /tmp/m")
-    p = subprocess.Popen(f"python -u {V}/code/self_gen.py {V}/code/pool_r4.jsonl {V}/self/{adapter}.jsonl {budget} /tmp/m {V}/code/train.json {V}/code 2>&1 | grep -avE 'it/s|Capturing|^$'", shell=True)
+    p = subprocess.Popen(f"python -u {V}/code/self_gen.py {V}/code/{pool} {V}/self/{adapter}_{pool[:-6]}_{shard[0]}.jsonl {budget} /tmp/m {V}/code/train.json {V}/code {shard} 2>&1 | grep -avE 'it/s|Capturing|^$'", shell=True)
     while p.poll() is None: time.sleep(120); vol.commit()          # keeps finished puzzles if the job stops
     vol.commit(); print("exit", p.returncode)
 @app.function(gpu="A100", cpu=4, memory=24000, timeout=14400, **K)
@@ -30,3 +30,12 @@ def train(name: str, data: str, extra: str = "--lr 1e-4 --rank 16 --epochs 2", s
     if start: sh(f"python {V}/code/merge_lora.py {V}/base {V}/adapters/{start} /tmp/m"); b = "/tmp/m"
     try: sh(f"python -u {V}/code/train.py --model {b} --train {V}/code/{data} --out /tmp/r --n 40000 --max-len 1400 --max-hours 3.5 --targets all-linear {extra} 2>&1 | tr '\\r' '\\n' | grep -aE 'loss|stats|Error|100%|peak|written'", SB_PROMPT=f"{V}/code/train.json")
     finally: sh(f"mkdir -p {V}/runs/{name} && cp -r /tmp/r/adapter /tmp/r/logs {V}/runs/{name}/ ; mkdir -p {V}/adapters/{name} && cp /tmp/r/adapter/adapter_* {V}/adapters/{name}/"); vol.commit()
+@app.function(gpu="H100", cpu=8, memory=60000, timeout=5400, ephemeral_disk=524288, **K)
+def teacher(model: str, budget: int = 2700, pool: str = "pool_r4.jsonl", n: str = "4", shard: str = "0/1"):
+    """Verified solutions from a large open model, same script as self-practice but with the teacher prompt."""
+    from huggingface_hub import snapshot_download
+    snapshot_download(model, local_dir="/tmp/t", max_workers=16); os.makedirs(f"{V}/self", exist_ok=True)
+    kw = json.dumps(dict(limit_mm_per_prompt={"image": 0, "video": 0}, enable_prefix_caching=False))
+    p = subprocess.Popen(f"python -u {V}/code/self_gen.py {V}/code/{pool} {V}/self/teacher_{model.split('/')[-1]}_{shard[0]}.jsonl {budget} /tmp/t {V}/code/teacher.json {V}/code {shard} 2>&1 | grep -avE 'it/s|Capturing|^$'", shell=True, env={**os.environ, "SELF_N": n, "SELF_LLM": kw, "SELF_BLOCK": "1024"})
+    while p.poll() is None: time.sleep(120); vol.commit()
+    vol.commit(); print("exit", p.returncode)
