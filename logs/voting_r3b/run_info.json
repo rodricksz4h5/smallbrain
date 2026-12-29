@@ -1,0 +1,22 @@
+{
+ "n_params": 1881825088,
+ "adapter_params_before_merge": 16819200,
+ "base_model": "/tmp/weights/base",
+ "adapter": "/tmp/weights/adapter",
+ "weight_sha256": {
+  "/tmp/weights/base/model.safetensors": "42ea897f479a1f3b7f73b828c4c88ceeae31b49bd6f7c93837b139a5ce4d2064",
+  "/tmp/weights/adapter/adapter_model.safetensors": "0d615006a51279778644578e8ce1de75426c4fbb7f75e2eb4d38b9c23d523a2f"
+ },
+ "n_puzzles": 1120,
+ "n_answered": 1120,
+ "engine": "vllm",
+ "rounds": 28,
+ "mean_generated_tokens": 9118.82142857143,
+ "gpus": [
+  "NVIDIA A10"
+ ],
+ "torch": "2.13.0+cu130",
+ "transformers": "5.19.0",
+ "python": "3.12.10",
+ "wall_seconds": 2980.4
+}

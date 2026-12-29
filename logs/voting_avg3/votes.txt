@@ -1,0 +1,3 @@
+.cache/mout/out/avg3 rounds 25 | all (0.641789179332075, {'seen': 0.734, 'harder': 0.463, 'unseen': 0.742}) | greedy 0.496 | sampled mean 0.478 | best possible 0.878
+   votes: 4:0.567 8:0.600 12:0.613 16:0.623 20:0.634 24:0.641
+fingerprint OK

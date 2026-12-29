@@ -1,0 +1,3 @@
+.cache/mout/out/r3a rounds 25 | all (0.6281458208077012, {'seen': 0.713, 'harder': 0.444, 'unseen': 0.742}) | greedy 0.471 | sampled mean 0.467 | best possible 0.884
+   votes: 4:0.550 8:0.581 12:0.605 16:0.613 20:0.623 24:0.628
+fingerprint OK

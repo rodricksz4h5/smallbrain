@@ -84,7 +84,19 @@ A second call asking an unfinished puzzle for its final answer raised a single r
 
 **Round 3 did not help single answers.** Adding 19 more puzzle types and more hard examples (3A) or public worked solutions (3B) gave 0.477 and 0.468 against 0.499 for round 2B. Public solutions raised seen accuracy to .622, the best of all runs, but lowered harder accuracy to .316; harder coding fell from 7 to 0 of 40. This matches the organisers' note that fine-tuning on the given data alone hurts transfer.
 
-TODO: round 3 and averaged models with voting; round 4.
+**More votes, and averaged models.** On a newer GPU (NVIDIA A10G) one round takes about 94 s, so 25 rounds fit in 50 minutes. Mean S by number of attempts:
+
+| Model | 4 | 8 | 16 | 24 | All rounds: S (seen / harder / unseen) |
+|---|---|---|---|---|---|
+| Average of 2B, 3A, 3B | .567 | .600 | .623 | .641 | **0.642** (.734 / .463 / .742), 25 rounds |
+| Average of 2A, 2B, 3A, 3B | .573 | .604 | .627 | .634 | 0.638 (.753 / .450 / .731), 25 rounds |
+| Round 3A | .550 | .581 | .613 | .628 | 0.628 (.713 / .444 / .742), 25 rounds |
+| Round 3B | .532 | .548 | .572 | .581 | 0.583 (.700 / .363 / .727), 28 rounds |
+| Round 2B | .562 | .601 | TODO | TODO | TODO |
+
+With 25 attempts, some attempt is right on far more puzzles (S would be .878 for the first row) than the vote selects.
+
+TODO: round 2B with 25 votes; round 4.
 
 ![Score by project stage](figures/stages.png)
 
