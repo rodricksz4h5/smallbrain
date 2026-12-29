@@ -1,0 +1,20 @@
+{
+ "n_params": 1881825088,
+ "base_model": "/tmp/weights/base",
+ "adapter": null,
+ "weight_sha256": {
+  "/tmp/weights/base/model.safetensors": "447c3c5d51c0d0591258f4e57baca74dad198e47dab939cd4295b36528e9420a"
+ },
+ "n_puzzles": 1120,
+ "n_answered": 1105,
+ "engine": "vllm",
+ "rounds": 8,
+ "mean_generated_tokens": 3050.6330357142856,
+ "gpus": [
+  "Tesla T4"
+ ],
+ "torch": "2.13.0+cu130",
+ "transformers": "5.19.0",
+ "python": "3.14.11",
+ "wall_seconds": 3260.7
+}

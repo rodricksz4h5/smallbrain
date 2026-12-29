@@ -11,6 +11,7 @@ class LLM:
         if M == "hang": time.sleep(600)
     def generate(self, prompts, sp, use_tqdm=False):
         v = self.n; self.n += 1; assert (sp[0].temperature == 0) == (v == 0); assert all("Puzzle" in p for p in prompts)
+        if M == "hang_round0": time.sleep(600)
         if M == "die_round2" and v == 2: os._exit(1)
         out = []
         for i, p in enumerate(prompts):

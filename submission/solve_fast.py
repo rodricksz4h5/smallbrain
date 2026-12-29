@@ -27,11 +27,12 @@ OUTPUT = "/kaggle/working/predictions.csv"
 MAX_NEW_TOKENS = 1024                            # tokens beyond 1,024 are never read by the scorer
 BATCH = 48                                       # halved automatically on CUDA out-of-memory
 TIME_LIMIT_S = 110 * 60                          # stop starting new batches after this (limit 120 min); files are still written
-MAX_VOTES = 15                                   # one greedy attempt + up to 14 sampled ones; the majority ANSWER wins
+MAX_VOTES = 40                                   # one greedy attempt + sampled ones while time allows; the majority ANSWER wins
 TEMPERATURE = 0.6
-VOTE_LIMIT_S = int(os.environ.get("SB_VOTE_LIMIT_S", 85 * 60))   # a new round of attempts starts only if it should end before this
+VOTE_LIMIT_S = int(os.environ.get("SB_VOTE_LIMIT_S", 90 * 60))   # a new round of attempts starts only if it should end before this
 VLLM_START_S = 25 * 60                           # vLLM must be ready by then, otherwise the plain transformers path runs
-VLLM_STOP_S = 95 * 60                            # vLLM is stopped here at the latest; finished rounds are kept
+VLLM_FIRST_S = 50 * 60                           # the first round must be finished by then, so that the fallback still has time
+VLLM_STOP_S = 100 * 60                           # vLLM is stopped here at the latest; finished rounds are kept
 LOOP_REPEATS = 4                                 # stop a sequence once one reasoning line repeats this often (0 = off)
 SYSTEM = "You are an expert at logic and aptitude puzzles. Solve the puzzle step by step with brief working, then finish with a final line of the form 'ANSWER: <answer>'."
 # Worked examples from the provided train.jsonl, shown to the model before every puzzle
@@ -197,7 +198,7 @@ def vllm_worker(rows, out_path, t0):
 
 def read_rounds(path):
     """Generations of complete rounds only: {sample: {id: generation}}."""
-    rounds, done, ready = {}, set(), False
+    rounds, done, ready = {}, set(), False              # ready = the model has started
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             for line in f:
@@ -228,13 +229,15 @@ def run_vllm(input_path, out_dir, t0):
     except Exception as e:
         print("vLLM did not start:", e, flush=True)
         return {}
-    ready = False
+    ready = first = False
     while p.poll() is None:
         time.sleep(2)
         used = time.time() - t0
-        ready = ready or read_rounds(path)[1]
-        if used > VLLM_STOP_S or (not ready and used > VLLM_START_S):
-            print(f"stopping vLLM after {used:.0f}s (ready: {ready})", flush=True)
+        if not first:
+            r, ready = read_rounds(path)
+            first = 0 in r
+        if used > VLLM_STOP_S or (not ready and used > VLLM_START_S) or (not first and used > VLLM_FIRST_S):
+            print(f"stopping vLLM after {used:.0f}s (ready: {ready}, first round: {first})", flush=True)
             break
     try:                                                 # also ends vLLM's own helper processes, which frees the GPU
         os.killpg(p.pid, signal.SIGKILL) if hasattr(os, "killpg") else p.kill()

@@ -50,7 +50,20 @@ Round 2B against round 1: S rises by 0.046 (95% bootstrap interval 0.016 to 0.07
 
 Taking the best of the round 1, 2A and 2B answers for every puzzle would give S = 0.657. No method can pick the right answer every time, but this shows that different attempts solve different puzzles, which is the reason for testing voting.
 
-TODO: round 3 (more puzzle types against the public worked solutions); voting; final-answer call.
+**Voting.** The model answers each puzzle once greedily and then with sampling (temperature 0.6, top-p 0.95). Code compares only the model's own ANSWER lines and keeps the most frequent one; ties go to the earliest.
+
+| Model | One answer | Voting |
+|---|---|---|
+| Round 1 | 0.452 | 0.524 (5 attempts) |
+| **Round 2B** | 0.495 | **0.601** (8 attempts: seen .709, harder .431, unseen .681) |
+
+Mean score of round 2B by number of attempts (greedy plus random subsets of the 7 sampled rounds): 1: .495, 2: .521, 3: .545, 4: .558, 5: .578, 6: .583, 7: .598, 8: .601. The curve is still rising at 8, so the final entry runs as many rounds as fit before a 90-minute cut-off. The drawback is more generated tokens: about 3,050 per puzzle for 8 attempts against about 360 for one.
+
+A second call asking an unfinished puzzle for its final answer raised a single round 1 pass from 0.452 to 0.460, but with 5 votes only from 0.523 to 0.524. We left it out.
+
+**Speed.** With the organisers' package versions (Python 3.14, PyTorch 2.13, vLLM 0.32, transformers 5.19) on one T4, one round over 1,120 puzzles takes about 340 s with vLLM, after about 8 to 9 minutes of start-up, against 2,048 s with transformers in an earlier test. If vLLM fails or hangs, the script falls back to transformers.
+
+TODO: round 3 (more puzzle types against the public worked solutions).
 
 ## 6. Error analysis
 Round 2B (to be replaced with the final model):
