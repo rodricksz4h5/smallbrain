@@ -5,21 +5,47 @@ Score on 1,988 fresh puzzles of our own: **0.674** (seen .821, harder .503, unse
 
 Report: `report/report.pdf` · Demo video: VIDEO_LINK · Weights: https://www.kaggle.com/datasets/zrodricks/smallbrain-blindspot-weights/versions/1
 
-## Setup and run
-1. Download the weights from the link above into `weights/`, so that `weights/base/` and `weights/adapter/` exist.
-2. Install the packages and run:
-```
+## Models used
+| Model | Role | Licence |
+|---|---|---|
+| [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B), text part only | **The base model we fine-tune and submit** | Apache-2.0 |
+| [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) | Teacher for part of the stage 1 training data. Not used at inference | Apache-2.0 |
+
+## What is different
+1. **It learns from its own right and wrong attempts.** The model tries each practice puzzle 8 times. We pair a right and a wrong attempt at the same puzzle, so it learns to be reliable.
+2. **We measured transfer from the start.** 480 of our 1,120 test puzzles are types that never enter training.
+3. **The time limit becomes accuracy.** Many quick attempts, then a majority vote over the model's own answers.
+
+## Setup
+**Needs:** Linux, one NVIDIA GPU with 16 GB or more, about 10 GB of free disk space, Python 3.12 or newer (tested on 3.12 and 3.14). No internet is needed after setup.
+
+```bash
+# 1. code
+git clone https://github.com/rodricksz4h5/smallbrain.git && cd smallbrain
+
+# 2. environment
+python -m venv .venv && source .venv/bin/activate
 pip install -r submission/requirements.txt
+
+# 3. weights: download the dataset from the weights link above and unzip it, so that you have
+#    weights/base/model.safetensors  and  weights/adapter/adapter_model.safetensors
+sha256sum weights/base/model.safetensors weights/adapter/adapter_model.safetensors   # compare with the table below
+```
+Tested versions: PyTorch 2.13, vLLM 0.32, transformers 5.19, peft 0.22. No `.env` file or secret key is needed.
+
+## Run
+```bash
 python submission/solve.py --input test_inputs.jsonl --output-dir out/ --weights-dir weights/
 ```
-This writes `predictions.csv`, `generations.jsonl` and `run_info.json`. It needs one NVIDIA GPU with 16 GB or more, and no internet. Tested with Python 3.14, PyTorch 2.13, vLLM 0.32, transformers 5.19 and peft 0.22.
+The input has one JSON object per line with `id` and `question`. The output folder gets `predictions.csv` (id, answer), `generations.jsonl` (every attempt with its token count) and `run_info.json` (parameter count, weight hashes, time).
+
+**How long it takes:** it keeps making attempts for up to 90 minutes. For a quick try, use a few puzzles, or set a shorter limit in seconds: `SB_VOTE_LIMIT_S=900 python submission/solve.py ...`
+**If vLLM cannot start,** the script retries with simple settings and then continues with plain transformers, which is slower.
 
 | Weight file | SHA-256 |
 |---|---|
 | `base/model.safetensors` | `42ea897f479a1f3b7f73b828c4c88ceeae31b49bd6f7c93837b139a5ce4d2064` |
 | `adapter/adapter_model.safetensors` | `13f96ecd7d5511b691a8c35b771c2bcc5d838fe4fbf1d10f41cc1121de377de4` |
-
-No secret keys or `.env` values are needed to run anything here.
 
 ## Layout
 | Path | Purpose |

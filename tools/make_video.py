@@ -3,9 +3,12 @@ import json, os, re, subprocess, shutil, imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont
 W, H = 1920, 1080; F = "C:/Windows/Fonts/"; f = lambda n, s: ImageFont.truetype(F + n, s); R = lambda s: f("segoeui.ttf", s); B = lambda s: f("segoeuib.ttf", s); M = lambda s: f("consola.ttf", s)
 INK, SUB, BLUE, GRN, RED, LINE = "#191919", "#666666", "#257de0", "#008a17", "#c8322f", "#e7e7e7"; D = ".cache/vid"; shutil.rmtree(D, ignore_errors=True); os.makedirs(D); L = []; k = [0]
-def add(im, sec): p = f"{D}/{k[0]:04d}.png"; im.save(p); L.append((p, sec)); k[0] += 1
+cur = [1]; SEC = {1: 8, 2: 14, 3: 19, 4: 19, 5: 17, 7: 15, 8: 11, 9: 8, 10: 11, 11: 19, 12: 13}; ORDER = [1, 2, 3, 11, 4, 5, 7, 6, 8, 9, 12, 10]
+PART = {2: "1  The problem", 3: "1  The problem", 11: "2  What we did differently", 4: "2  What we did differently", 5: "2  What we did differently", 7: "2  What we did differently", 12: "3  Results", 10: "3  Results"}
+def add(im, sec): p = f"{D}/{k[0]:04d}.png"; im.save(p); L.append((cur[0], p, SEC.get(cur[0], sec))); k[0] += 1
 def page(title, n):
-    im = Image.new("RGB", (W, H), "white"); d = ImageDraw.Draw(im); d.rectangle([0, 0, 18, H], fill=BLUE); d.text((110, 80), title, font=B(64), fill=INK); d.text((110, H - 70), "Team BlindSpot  ·  Small Brain, Big Reasoning", font=R(26), fill=SUB); return im, d
+    cur[0] = n
+    im = Image.new("RGB", (W, H), "white"); d = ImageDraw.Draw(im); d.rectangle([0, 0, 18, H], fill=BLUE); d.text((110, 34), "PART " + PART[n], font=B(28), fill=BLUE); d.text((110, 80), title, font=B(64), fill=INK); d.text((110, H - 70), "Team BlindSpot  ·  Small Brain, Big Reasoning", font=R(26), fill=SUB); return im, d
 def wrap(d, t, font, w):
     o = []
     for para in t.split("\n"):
@@ -52,6 +55,7 @@ d.text((1300, 210), "A real puzzle from our final test,", font=R(30), fill=SUB);
 log = open("kaggle/o15/final/r5a/log.txt", encoding="utf-8", errors="replace").read().split("\n"); keep = [l.strip()[:118] for l in log if re.match(r"merged \d+|\[vllm\] round|no time for|vLLM exit|parameters:", l.strip())]
 wrote = "wrote predictions.csv: 1890/1988 non-empty answers, 6 rounds with vllm, total 5222s"; cmd = "python solve.py --input test_inputs.jsonl --output-dir out/ --weights-dir weights/"; val = ["$ python validate.py out/predictions.csv test_inputs.jsonl out/generations.jsonl", "rows=1988 expected=1988 empty_answers=98", "VALID"]
 def term(lines, sec):
+    cur[0] = 6
     im = Image.new("RGB", (W, H), "#16181c"); d = ImageDraw.Draw(im); d.text((60, 36), "Full rehearsal: 1,988 fresh puzzles, offline, one T4 GPU", font=B(38), fill="#efefef"); d.text((60, 92), "Real output, shortened and sped up (the run took 87 minutes)", font=R(30), fill="#9c9c9c")
     for i, l in enumerate(lines): d.text((60, 170 + i * 54), l, font=M(31), fill="#7fd48a" if l in ("VALID",) else "#8ab8f5" if l.startswith("$") else "#dcdcdc")
     add(im, sec)
@@ -66,11 +70,20 @@ for i, g in enumerate(T):
 d.text((110, 660), "Most common answer: 32", font=B(60), fill=GRN); d.text((110, 750), "Correct.", font=B(60), fill=GRN); para(d, 110, 870, "The code only compares the model's own answer lines. It never reads or solves the puzzle.", R(40), 1700, SUB); add(im, 17)
 # 8, 9 charts
 for p, s in (("stages", 14), ("votes", 11)):
+    cur[0] = 8 if p == "stages" else 9
     im = Image.new("RGB", (W, H), "white"); c = Image.open(f"report/figures/{p}.png"); w = 1760; c = c.resize((w, int(c.height * w / c.width)), Image.LANCZOS); im.paste(c, (80, (H - c.height) // 2)); add(im, s)
 # 10 result
 im, d = page("Final result", 10); d.text((110, 220), "0.674", font=B(190), fill=BLUE); para(d, 700, 260, "on 1,988 fresh puzzles of our own\n(untrained Qwen3-1.7B on our first test: 0.28)", R(44), 1100)
 for i, (a, b) in enumerate((("Seen types", "82%"), ("Harder", "50%"), ("New types", "72%"))): x = 110 + i * 560; d.text((x, 520), b, font=B(100), fill=INK); d.text((x, 650), a, font=R(42), fill=SUB)
 para(d, 110, 790, "Still hard: long coding and scheduling puzzles.\nThese are our own tests, not the official score.", R(42), 1700, INK); add(im, 13)
-tot = sum(s for _, s in L); open(f"{D}/l.txt", "w").write("".join(f"file '{os.path.abspath(p)}'\nduration {s}\n".replace("\\", "/") for p, s in L) + f"file '{os.path.abspath(L[-1][0])}'\n".replace("\\", "/")); print("seconds", round(tot, 1), "log lines", len(keep)); assert tot < 175
+def three(title, n, items):
+    im, d = page(title, n); y = 215
+    for i, (a, b) in enumerate(items):
+        d.ellipse([110, y + 4, 180, y + 74], fill=BLUE); d.text((145, y + 39), str(i + 1), font=B(42), fill="white", anchor="mm"); d.text((215, y), a, font=B(44), fill=INK); para(d, 215, y + 62, b, R(36), 1560, SUB); y += 196
+    add(im, 15)
+three("Unique features", 11, (("It learns from its own right AND wrong attempts", "We compare two attempts at the same puzzle, so the model learns to be reliable, not only able."), ("We tested on puzzle types it never trained on", "480 of our 1,120 test puzzles. This stopped us from building a model that only memorises."), ("The time limit becomes accuracy", "Many quick attempts and one vote, all inside two hours on one GPU."), ("We learned from our failures", "Short, compact lessons made it worse. A small model needs every small step written out.")))
+three("Merits and selling points", 12, (("Small and private", "1.88 billion parameters. Runs fully offline on one 16 GB GPU."), ("Reliable", "If the fast engine fails, a backup takes over. Six failure cases are tested."), ("Reproducible", "Training data, code, settings, logs and file fingerprints are all in the repository."), ("Honest", "The final score comes from 1,988 fresh puzzles, not the ones we used while building.")))
+L = [(p, s) for g in ORDER for c, p, s in L if c == g]; tot = sum(s for _, s in L); L[-1] = (L[-1][0], round(L[-1][1] + 179 - tot, 2)); print("last slide", L[-1][1])
+tot = sum(s for _, s in L); open(f"{D}/l.txt", "w").write("".join(f"file '{os.path.abspath(p)}'\nduration {s}\n".replace("\\", "/") for p, s in L) + f"file '{os.path.abspath(L[-1][0])}'\n".replace("\\", "/")); print("seconds", round(tot, 1), "log lines", len(keep)); assert 178 < tot < 179.5 and L[-1][1] >= 7
 r = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{D}/l.txt", "-vf", "fps=15,format=yuv420p", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-t", str(round(tot, 1)), "report/demo_silent.mp4"], capture_output=True, text=True); print(r.stderr[-500:], os.path.getsize("report/demo_silent.mp4") >> 10, "KB")
 t = 0; big = [(p, s) for p, s in L if s >= 10]
