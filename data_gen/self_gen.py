@@ -19,7 +19,7 @@ def main():
     llm = LLM(model, dtype="bfloat16" if torch.cuda.is_bf16_supported(including_emulation=False) else "float16", max_model_len=4096, gpu_memory_utilization=.88, max_num_seqs=256, seed=0)
     tok = llm.get_tokenizer(); t0 = time.time(); st = C.defaultdict(lambda: [0, 0]); ntok = 0
     for b in range(0, len(rows), BLOCK):
-        if time.time() - t0 > budget:
+        if time.time() - t0 > float(budget):
             break
         part = rows[b:b + BLOCK]
         ps = [tok.apply_chat_template([{"role": "system", "content": system}, {"role": "user", "content": r["question"]}], tokenize=False, add_generation_prompt=True, enable_thinking=False) for r in part]
