@@ -25,7 +25,7 @@ def test_a100(name: str, limit: int = 1800, inputs: str = "probe_inputs.jsonl"):
 @app.function(gpu="A100", cpu=4, memory=24000, timeout=9000, **K)
 def selfgen(adapter: str, budget: int = 5400, shard: str = "0/1", pool: str = "pool_r4.jsonl"):
     fresh(); os.makedirs(f"{V}/self", exist_ok=True); sh(f"python {V}/code/merge_lora.py {V}/base {V}/adapters/{adapter} /tmp/m")
-    p = subprocess.Popen(f"python -u {V}/code/self_gen.py {V}/code/{pool} {V}/self/{adapter}_{pool[:-6]}_{shard[0]}.jsonl {budget} /tmp/m {V}/code/train.json {V}/code {shard} 2>&1 | grep --line-buffered -avE 'it/s|Capturing|^$'; exit ${PIPESTATUS[0]}", shell=True, executable="/bin/bash")
+    p = subprocess.Popen(f"set -o pipefail; python -u {V}/code/self_gen.py {V}/code/{pool} {V}/self/{adapter}_{pool[:-6]}_{shard[0]}.jsonl {budget} /tmp/m {V}/code/train.json {V}/code {shard} 2>&1 | grep --line-buffered -avE 'it/s|Capturing|^$'", shell=True, executable="/bin/bash")
     while p.poll() is None: time.sleep(120); vol.commit()          # keeps finished puzzles if the job stops
     vol.commit(); print("exit", p.returncode); assert p.returncode == 0, "job failed"
 @app.function(gpu="A100", cpu=4, memory=24000, timeout=14400, **{**K, "image": train_image})
@@ -40,7 +40,7 @@ def teacher(model: str, budget: int = 2700, pool: str = "pool_r4.jsonl", n: str 
     fresh(); from huggingface_hub import snapshot_download
     snapshot_download(model, local_dir="/tmp/t", max_workers=16); os.makedirs(f"{V}/self", exist_ok=True)
     kw = json.dumps(dict(limit_mm_per_prompt={"image": 0, "video": 0}, enable_prefix_caching=False, gdn_prefill_backend="triton"))
-    p = subprocess.Popen(f"python -u {V}/code/self_gen.py {V}/code/{pool} {V}/self/teacher_{model.split('/')[-1]}_{shard[0]}.jsonl {budget} /tmp/t {V}/code/teacher.json {V}/code {shard} 2>&1 | grep --line-buffered -avE 'it/s|Capturing|^$'; exit ${PIPESTATUS[0]}", shell=True, executable="/bin/bash", env={**os.environ, "SELF_N": n, "SELF_LLM": kw, "SELF_BLOCK": "1024", "VLLM_USE_DEEP_GEMM": "0"}         # both settings avoid kernels that need the CUDA compiler
+    p = subprocess.Popen(f"set -o pipefail; python -u {V}/code/self_gen.py {V}/code/{pool} {V}/self/teacher_{model.split('/')[-1]}_{shard[0]}.jsonl {budget} /tmp/t {V}/code/teacher.json {V}/code {shard} 2>&1 | grep --line-buffered -avE 'it/s|Capturing|^$'", shell=True, executable="/bin/bash", env={**os.environ, "SELF_N": n, "SELF_LLM": kw, "SELF_BLOCK": "1024", "VLLM_USE_DEEP_GEMM": "0"}         # both settings avoid kernels that need the CUDA compiler
     )
     while p.poll() is None: time.sleep(120); vol.commit()
     vol.commit(); print("exit", p.returncode); assert p.returncode == 0, "job failed"
