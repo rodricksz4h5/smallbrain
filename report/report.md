@@ -74,11 +74,15 @@ Taking the best of the round 1, 2A and 2B answers for every puzzle would give S 
 
 Mean score of round 2B by number of attempts (greedy plus random subsets of the 7 sampled rounds): 1: .495, 2: .521, 3: .545, 4: .558, 5: .578, 6: .583, 7: .598, 8: .601. The curve is still rising at 8, so the final entry runs as many rounds as fit before a 90-minute cut-off. The drawback is more generated tokens: about 3,050 per puzzle for 8 attempts against about 360 for one.
 
+![Score by number of attempts](figures/votes.png)
+
 A second call asking an unfinished puzzle for its final answer raised a single round 1 pass from 0.452 to 0.460, but with 5 votes only from 0.523 to 0.524. We left it out.
 
 **Speed.** With the organisers' package versions (Python 3.14, PyTorch 2.13, vLLM 0.32, transformers 5.19) on one T4, one round over 1,120 puzzles takes about 340 s with vLLM, after about 8 to 9 minutes of start-up, against 2,048 s with transformers in an earlier test. If vLLM fails or hangs, the script falls back to transformers.
 
 TODO: round 3 (more puzzle types against the public worked solutions).
+
+![Score by project stage](figures/stages.png)
 
 ## 6. Error analysis
 Round 2B (to be replaced with the final model):
