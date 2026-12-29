@@ -2,3 +2,5 @@ torch
 transformers>=5.18
 accelerate
 peft
+safetensors
+vllm
