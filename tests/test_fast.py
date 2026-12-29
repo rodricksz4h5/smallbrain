@@ -6,18 +6,18 @@ def sub(a, b):
     assert s.count(a) == 1, a; s = s.replace(a, b)
 sub("run_transformers(rows, t0):\n    tok, model = load_model(0)", "run_transformers(rows, t0):\n    tok, model = load_model('cpu')"); sub("DTYPE = torch.float16", "DTYPE = torch.float32")
 sub("MAX_NEW_TOKENS = 1024 ", "MAX_NEW_TOKENS = 1024 if '--vllm-worker' in sys.argv else 4 "); sub("MAX_VOTES = 15", "MAX_VOTES = 3 if os.environ['FAKE_VLLM'] != 'die_round2' else 5")
-sub("VLLM_START_S = 15 * 60", "VLLM_START_S = 25 if os.environ['FAKE_VLLM'] == 'hang' else 900")
+sub("VLLM_START_S = 25 * 60", "VLLM_START_S = 25 if os.environ['FAKE_VLLM'] == 'hang' else 900")
 sub("torch.cuda.is_bf16_supported(including_emulation=False)", "False")
 def one(mode):
     d = tempfile.mkdtemp(); p = d + "/solve.py"; open(p, "w", encoding="utf-8").write(s); os.makedirs(d + "/w"); 
-    import shutil; shutil.copytree(".cache/tiny35/base", d + "/w/base")
+    import shutil; shutil.copytree(".cache/tiny35/base", d + "/w/base"); mode != "crash" and shutil.copytree(".cache/reh_ta/adapter", d + "/w/adapter")
     open(d + "/in.jsonl", "w").write("\n".join(json.dumps({"id": f"q{i}", "question": f"Puzzle {i}"}) for i in range(4)))
     r = subprocess.run([sys.executable, p, "--input", d + "/in.jsonl", "--output-dir", d + "/out", "--weights-dir", d + "/w"], capture_output=True, text=True, encoding="utf-8",
                        env={**os.environ, "FAKE_VLLM": mode, "PYTHONPATH": os.path.abspath("tests/fake_vllm")})
     assert r.returncode == 0, (mode, r.stdout[-900:], r.stderr[-1500:])
     A = {x["id"]: x["answer"] for x in csv.DictReader(open(d + "/out/predictions.csv", encoding="utf-8"))}; I = json.load(open(d + "/out/run_info.json"))
     v = subprocess.run([sys.executable, "starter_kit/small_brain_big_reasoning_starter_kit/validate.py", d + "/out/predictions.csv", d + "/in.jsonl", d + "/out/generations.jsonl"], capture_output=True, text=True)
-    assert not os.path.exists(d + "/out/vllm_rounds.tmp")
+    assert sorted(os.listdir(d + "/out")) == ["generations.jsonl", "predictions.csv", "run_info.json"], os.listdir(d + "/out"); assert mode == "crash" or ("merged" in r.stdout and I["adapter_params_before_merge"] > 0), r.stdout
     return mode, I["engine"], I["rounds"], A, v.returncode, v.stdout.strip().split("\n")[-1]
 with cf.ThreadPoolExecutor(4) as ex: R = {r[0]: r for r in ex.map(one, ["ok", "crash", "hang", "die_round2"])}
 for r in R.values(): print(r)

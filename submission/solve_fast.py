@@ -15,7 +15,7 @@
 # * Answers must be a single line of <= 64 characters (see `validate.py`).
 
 # %%
-import argparse, csv, glob, hashlib, json, os, platform, re, signal, struct, subprocess, sys, time
+import argparse, csv, glob, hashlib, json, os, platform, re, shutil, signal, struct, subprocess, sys, time
 from collections import Counter
 import torch
 import transformers
@@ -30,7 +30,7 @@ TIME_LIMIT_S = 110 * 60                          # stop starting new batches aft
 MAX_VOTES = 15                                   # one greedy attempt + up to 14 sampled ones; the majority ANSWER wins
 TEMPERATURE = 0.6
 VOTE_LIMIT_S = int(os.environ.get("SB_VOTE_LIMIT_S", 85 * 60))   # a new round of attempts starts only if it should end before this
-VLLM_START_S = 15 * 60                           # vLLM must be ready by then, otherwise the plain transformers path runs
+VLLM_START_S = 25 * 60                           # vLLM must be ready by then, otherwise the plain transformers path runs
 VLLM_STOP_S = 95 * 60                            # vLLM is stopped here at the latest; finished rounds are kept
 LOOP_REPEATS = 4                                 # stop a sequence once one reasoning line repeats this often (0 = off)
 SYSTEM = "You are an expert at logic and aptitude puzzles. Solve the puzzle step by step with brief working, then finish with a final line of the form 'ANSWER: <answer>'."
@@ -138,12 +138,44 @@ def room_for_another(t0, longest):
 
 
 # ---------- fast path: vLLM in a separate process, so a crash or hang there cannot stop the run ----------
+def merge_adapter(base, adapter, out):
+    """Adds the LoRA update to the base weights and writes one model folder, so only one set of weights is loaded."""
+    from safetensors import safe_open
+    from safetensors.torch import save_file
+    cfg = json.load(open(os.path.join(adapter, "adapter_config.json")))
+    if cfg["peft_type"] != "LORA" or any(cfg.get(k) for k in ("use_dora", "use_rslora", "rank_pattern", "alpha_pattern", "fan_in_fan_out")):
+        raise ValueError("unexpected adapter type")
+    lora, tensors, used = {}, {}, set()
+    with safe_open(os.path.join(adapter, "adapter_model.safetensors"), "pt") as h:
+        for k in h.keys():
+            m = re.fullmatch(r"base_model\.model\.(.+)\.lora_([AB])\.weight", k)
+            lora.setdefault(m[1], {})[m[2]] = h.get_tensor(k).float()
+    for p in sorted(glob.glob(os.path.join(base, "*.safetensors"))):
+        with safe_open(p, "pt") as h:
+            for k in h.keys():
+                t, m = h.get_tensor(k), k.replace("model.language_model.", "model.").removesuffix(".weight")
+                if m in lora:
+                    t = (t.float() + cfg["lora_alpha"] / cfg["r"] * (lora[m]["B"] @ lora[m]["A"])).to(t.dtype)
+                    used.add(m)
+                tensors[k] = t
+    if used != set(lora):
+        raise ValueError("some adapter layers were not found in the base model")
+    os.makedirs(out, exist_ok=True)
+    save_file(tensors, os.path.join(out, "model.safetensors"), metadata={"format": "pt"})
+    for p in glob.glob(os.path.join(base, "*")):
+        if os.path.isfile(p) and not p.endswith(".safetensors"):
+            shutil.copy(p, out)
+    print(f"merged {len(used)} adapter layers", flush=True)
+    return out
+
+
 def vllm_worker(rows, out_path, t0):
     """Writes one JSON line per puzzle and round, then a line {"round_done": v}."""
     from vllm import LLM, SamplingParams
     bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
+    model_dir = merge_adapter(BASE_MODEL, ADAPTER, out_path + ".model") if ADAPTER else BASE_MODEL
     tok = AutoTokenizer.from_pretrained(BASE_MODEL)
-    llm = LLM(BASE_MODEL, dtype="bfloat16" if bf16 else "float16", max_model_len=4096, gpu_memory_utilization=0.85,
+    llm = LLM(model_dir, dtype="bfloat16" if bf16 else "float16", max_model_len=4096, gpu_memory_utilization=0.85,
               max_num_seqs=128, seed=0)
     prompts = [prompt(tok, r["question"]) for r in rows]
     with open(out_path, "a", encoding="utf-8") as f:
@@ -190,7 +222,7 @@ def run_vllm(input_path, out_dir, t0):
            "VLLM_WORKER_MULTIPROC_METHOD": "spawn", "PYTHONUTF8": "1"}
     env.setdefault("CUDA_VISIBLE_DEVICES", "0")
     cmd = [sys.executable, os.path.abspath(__file__), "--vllm-worker", path, "--input", os.path.abspath(input_path),
-           "--base-model", os.path.abspath(BASE_MODEL), "--t0", repr(t0)]
+           "--base-model", os.path.abspath(BASE_MODEL), "--t0", repr(t0)] + (["--adapter", os.path.abspath(ADAPTER)] if ADAPTER else [])
     try:
         p = subprocess.Popen(cmd, env=env, start_new_session=True)
     except Exception as e:
@@ -209,6 +241,7 @@ def run_vllm(input_path, out_dir, t0):
     except ProcessLookupError:
         pass
     p.wait()
+    shutil.rmtree(path + ".model", ignore_errors=True)
     rounds, _ = read_rounds(path)
     if os.path.exists(path):
         os.remove(path)
@@ -279,7 +312,7 @@ def solve(input_path, output_path=OUTPUT):
     out_dir = os.path.dirname(os.path.abspath(output_path))
     os.makedirs(out_dir, exist_ok=True)
     engine, rounds = "vllm", {}
-    if not ADAPTER and not os.environ.get("SB_NO_VLLM"):
+    if not os.environ.get("SB_NO_VLLM"):
         rounds = run_vllm(input_path, out_dir, t0)
     if not rounds:
         engine, rounds = "transformers", run_transformers(rows, t0)
@@ -295,9 +328,9 @@ def solve(input_path, output_path=OUTPUT):
         for r in rows:
             for g in gens[r["id"]]:
                 f.write(json.dumps(g, ensure_ascii=False) + "\n")
-    n_par = count_params(BASE_MODEL) + (count_params(ADAPTER) if ADAPTER else 0)
+    n_par = count_params(BASE_MODEL)                     # the adapter is merged into these weights before inference
     n_tok = sum(g["n_tokens"] for gs in gens.values() for g in gs)
-    info = {"n_params": n_par, "base_model": BASE_MODEL, "adapter": ADAPTER, "weight_sha256": weight_hashes(), "n_puzzles": len(rows),
+    info = {"n_params": n_par, "adapter_params_before_merge": count_params(ADAPTER) if ADAPTER else 0, "base_model": BASE_MODEL, "adapter": ADAPTER, "weight_sha256": weight_hashes(), "n_puzzles": len(rows),
             "n_answered": sum(1 for a in answers.values() if a), "engine": engine, "rounds": len(rounds),
             "mean_generated_tokens": n_tok / max(1, len(rows)),
             "gpus": [torch.cuda.get_device_name(k) for k in range(torch.cuda.device_count())],
@@ -324,11 +357,11 @@ def find_input():
 
 if __name__ == "__main__":                       # vLLM's helper process imports this file again; it must not start a second run
     _ap = argparse.ArgumentParser()
-    for _a in ("--input", "--output-dir", "--weights-dir", "--vllm-worker", "--base-model", "--t0"):
+    for _a in ("--input", "--output-dir", "--weights-dir", "--vllm-worker", "--base-model", "--adapter", "--t0"):
         _ap.add_argument(_a)
     _args, _ = _ap.parse_known_args()            # parse_known_args: also works inside Jupyter
     if _args.vllm_worker:
-        BASE_MODEL = _args.base_model
+        BASE_MODEL, ADAPTER = _args.base_model, _args.adapter
         vllm_worker([json.loads(l) for l in open(_args.input, encoding="utf-8-sig") if l.strip()], _args.vllm_worker, float(_args.t0))
         sys.exit(0)
     if _args.weights_dir:
