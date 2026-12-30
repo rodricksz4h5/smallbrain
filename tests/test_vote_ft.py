@@ -1,6 +1,6 @@
 """Voting flow on CPU with a fake model: the real solve() code, no GPU."""
 import json,subprocess,sys,tempfile
-s=open('submission/solve_ft_vote.py',encoding='utf-8').read();s=s[:s.index('import argparse')];ns={'__name__':'x'};exec(compile(s,'v','exec'),ns)
+s=open('submission/older/solve_ft_vote.py',encoding='utf-8').read();s=s[:s.index('import argparse')];ns={'__name__':'x'};exec(compile(s,'v','exec'),ns)
 class M:
     def parameters(self):return []
 calls=[]
