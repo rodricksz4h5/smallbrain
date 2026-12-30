@@ -2,9 +2,9 @@
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Rectangle
-STAGES = [("Untrained Qwen3-1.7B", .282), ("Qwen3.5-2B, given types only", .240), ("Round 2B: varied data", .499), ("Round 2B + voting", .598), ("Round 4A + voting", .675), ("Round 5 + voting (final)", .693)]
-VOTES = {"Round 2B": ([1, 4, 8, 12, 16, 20, 24], [.495, .560, .598, .609, .619, .625, .626]), "Round 4A": ([1, 4, 8, 12, 16, 19], [.532, .628, .671, .699, .704, .715]), "Round 5 (final)": ([1, 4, 8, 10], [.579, .663, .693, .694])}
-COL = {"Round 2B": "#257de0", "Round 4A": "#f47230", "Round 5 (final)": "#00b894"}
+STAGES = [("Untrained Qwen3-1.7B", .282), ("Qwen3.5-2B, given types only", .240), ("Round 2B: varied data", .499), ("Round 2B + voting", .598), ("Round 4A + voting", .675), ("Round 5 + voting", .693), ("Round 8 + voting (final)", .714)]
+VOTES = {"Round 2B": ([1, 4, 8, 12, 16, 20, 24], [.495, .560, .598, .609, .619, .625, .626]), "Round 4A": ([1, 4, 8, 12, 16, 19], [.532, .628, .671, .699, .704, .715]), "Round 8 (final)": ([1, 4, 8, 11], [.577, .675, .714, .727])}
+COL = {"Round 2B": "#257de0", "Round 4A": "#f47230", "Round 8 (final)": "#00b894"}
 BLUE, INK, INK2, GRID, AXIS = "#257de0", "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 13, "text.color": INK, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK})
 def head(f, title, sub):
