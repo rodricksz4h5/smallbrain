@@ -1,9 +1,9 @@
 # Small Brain, Big Reasoning: submission
 
-Qwen3.5-2B (text part, **1,881,825,088 parameters**), fine-tuned in three stages, answering each puzzle several times with a majority vote.
-Score on 1,988 final puzzles of our own: **0.707** (seen .832, harder .545, unseen .760) in 90 minutes on one NVIDIA L4, the same GPU generation as the RTX 4000 Ada. On a slower Tesla T4: 0.674 in 65 minutes. (The demo video shows our earlier version, 0.674.)
+Qwen3.5-2B (text part, **1,881,825,088 parameters**), fine-tuned in four stages, answering each puzzle several times with a majority vote.
+Score on 1,988 final puzzles of our own: **0.730** (seen .850, harder .588, unseen .766) in 80 minutes on one NVIDIA L4, the same GPU generation as the RTX 4000 Ada. (The demo video shows an earlier version with three stages and 0.674.)
 
-Report: `report/report.pdf` · Demo video: https://www.youtube.com/watch?v=l26oBvvaTBo · Weights: https://www.kaggle.com/datasets/zrodricks/blindspot-smallbrain-final-weights/versions/1
+Report: `report/report.pdf` · Demo video: https://www.youtube.com/watch?v=l26oBvvaTBo · Weights: https://www.kaggle.com/datasets/zrodricks/blindspot-smallbrain-final-weights/versions/2
 
 ## Models used
 | Model | Role | Licence |
@@ -46,7 +46,7 @@ The input has one JSON object per line with `id` and `question`. The output fold
 | Weight file | SHA-256 |
 |---|---|
 | `base/model.safetensors` | `42ea897f479a1f3b7f73b828c4c88ceeae31b49bd6f7c93837b139a5ce4d2064` |
-| `adapter/adapter_model.safetensors` | `13f96ecd7d5511b691a8c35b771c2bcc5d838fe4fbf1d10f41cc1121de377de4` |
+| `adapter/adapter_model.safetensors` | `8236aaf6f4b9685690d12f00f68fed476578214410e90fa66a86f6ab0ad70f5e` |
 
 ## Layout
 | Path | Purpose |
@@ -54,7 +54,7 @@ The input has one JSON object per line with `id` and `question`. The output fold
 | `submission/solve.py` | Inference: the only file needed to reproduce predictions |
 | `src/make_text_only.py` | Copies the text part of Qwen3.5-2B and checks that every tensor is unchanged |
 | `src/average_adapters.py` | Adds or averages adapters of the same base |
-| `src/train_pairs.py` | Stages 2 and 3: preference training on the model's own attempts |
+| `src/train_pairs.py` | Stages 2 to 4: preference training on the model's own attempts |
 | `data_gen/self_gen.py`, `build_pairs.py` | Practice answers, and pairs of a right and a wrong attempt |
 | `src/train.py` | LoRA fine-tuning (based on the organisers' `train_sft.py`) |
 | `data_gen/hard.py`, `hard2.py` | Puzzles above level 3 with worked solutions written by code |
@@ -67,7 +67,7 @@ The input has one JSON object per line with `id` and `question`. The output fold
 | `tests/` | Independent re-solvers and flow tests |
 
 ## Reproduce training
-The exact training files are in `data/`, so the final weights need only steps 1, 2, 4 and 6 and the adapter sums. Package versions: `requirements-train.txt`. Hardware used: one Tesla T4 (Kaggle) for step 2, one A100 (Modal) for steps 4 and 6. A trial of step 4 used 5.8 GB of GPU memory, so a free Kaggle T4 is enough. Configurations, loss logs, GPU hours and weight hashes are in `logs/round2_r2b`, `logs/round4_r4a` and `logs/round5_r5a`. GPU training is not bit-for-bit repeatable, so a new run gives slightly different weights.
+The exact training files are in `data/`, so the final weights need only steps 1, 2, 4, 6 and 8, with their adapter sums. Package versions: `requirements-train.txt`. Hardware used: one Tesla T4 (Kaggle) for step 2, one A100 (Modal) for steps 4, 6 and 8. A trial of step 4 used 5.8 GB of GPU memory, so a free Kaggle T4 is enough. Configurations, loss logs, GPU hours and weight hashes are in `logs/round2_r2b`, `logs/round4_r4a`, `logs/round5_r5a` and `logs/round8_r8a`. GPU training is not bit-for-bit repeatable, so a new run gives slightly different weights.
 ```
 # 1. text-only base model, compared tensor by tensor with the original
 python src/make_text_only.py downloads/ weights/base
@@ -91,14 +91,21 @@ python src/average_adapters.py --sum adapters/r4a runs/r2b/adapter runs/r4a/adap
 # 6. stage 3: the same step again
 python src/merge_lora.py weights/base adapters/r4a merged/r4a
 python src/train_pairs.py --model merged/r4a --train data/pairs_r5.jsonl --out runs/r5a --lr 5e-5
-python src/average_adapters.py --sum weights/adapter adapters/r4a runs/r5a/adapter
+python src/average_adapters.py --sum adapters/r5a adapters/r4a runs/r5a/adapter
+
+# 7. (optional, output is in data/pairs_r8.jsonl) the same as step 3 with adapters/r5a and data/pool_r7.jsonl
+
+# 8. stage 4: once more, mostly on harder puzzles
+python src/merge_lora.py weights/base adapters/r5a merged/r5a
+python src/train_pairs.py --model merged/r5a --train data/pairs_r8.jsonl --out runs/r8a --lr 5e-5
+python src/average_adapters.py --sum weights/adapter adapters/r5a runs/r8a/adapter
 ```
 `data/sft_r2.jsonl` was made in three steps:
 1. Puzzles: `python data_gen/hard.py 1000`, `python data_gen/redo.py 1200 coding calendar`, `python data_gen/hard2.py 1000`, `python data_gen/rg_pool.py`
 2. Teacher solutions: `python data_gen/teacher.py ROOT OUT GPU 9000 Qwen3.5-4B`. It has a time limit and samples text, so a rerun gives similar, not identical, solutions.
 3. Training file: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r2.jsonl 0 900 600`
 
-Practice puzzles: `data_gen/pool_r4.py` (set `ROUND=5` for stage 3). `KIT_DIR` is the organisers' starter kit. Other experiments (rounds 1, 2A, 3, 4B, 6 and 7) are described in the report and `report/full_notes.md`, with logs in `logs/`.
+Practice puzzles: `data_gen/pool_r4.py` (set `ROUND=5` for stage 3 and `ROUND=7` for stage 4). `KIT_DIR` is the organisers' starter kit. Other experiments (rounds 1, 2A, 3, 4B, 6 and 7) are described in the report and `report/full_notes.md`, with logs in `logs/`.
 
 ## Parameter count
 We use only the text part of Qwen3.5-2B: 1,881,825,088 parameters at inference, as counted by the starter kit's `n_params`. The vision part and the extra prediction head are not in our weights at all (`logs/base_weights.json` lists the comparison with the original download). The LoRA adapter is merged into the base weights before the model loads, so only one set of weights is used.
