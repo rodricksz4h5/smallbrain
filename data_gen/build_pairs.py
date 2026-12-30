@@ -7,6 +7,7 @@ import collections as C, glob, json, random, sys
 g, out = sys.argv[1:3]; tg = sys.argv[3] if len(sys.argv) > 3 else None; r = random.Random(4)
 load = lambda g: [json.loads(l) for f in sorted(glob.glob(g)) for l in open(f, encoding="utf-8")]
 ok = lambda t: t.count("ANSWER:") == 1 and t.strip().split("\n")[-1].startswith("ANSWER:")
+last = lambda t: t.strip().split("\n")[-1].strip().lower()
 X, T = load(g), {x["question"]: x for x in load(tg)} if tg else {}
 pairs, plain, easy = [], C.defaultdict(list), C.defaultdict(list)
 for x in X:
@@ -14,6 +15,8 @@ for x in X:
     if x["correct"] == x["attempts"]:
         if good: easy[x["family"]].append(row(good[0], src="easy"))
     elif good:
+        k = C.Counter(last(w["text"]) for w in x["wrong"] if w["finish"] == "stop")       # the wrong answer given most often comes first: it is the one that wins votes
+        x["wrong"].sort(key=lambda w: (w["finish"] != "stop", -k[last(w["text"])]))
         for a, b in list(zip(good, x["wrong"]))[:2 if 2 <= x["correct"] <= 6 else 1]: pairs.append(row(a, src="pair", wrong=b["text"].rstrip(), wrong_cut=b["finish"] != "stop"))
     elif x["correct"] == 0 and x["question"] in T:
         t = [s.strip() for s, n in zip(T[x["question"]]["texts"], T[x["question"]]["n_tokens"]) if ok(s) and n <= 700]

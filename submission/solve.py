@@ -200,7 +200,7 @@ def vllm_worker(rows, out_path, t0):
     model_dir = merge_adapter(BASE_MODEL, ADAPTER, out_path + ".model") if ADAPTER else BASE_MODEL
     tok = AutoTokenizer.from_pretrained(BASE_MODEL)
     llm = LLM(model_dir, dtype="bfloat16" if bf16 else "float16", max_model_len=4096, gpu_memory_utilization=0.85,
-              max_num_seqs=128, seed=0, **(dict(enforce_eager=True, attention_config={"backend": "TRITON_ATTN"}) if os.environ.get("SB_SAFE") == "1" else {}))
+              max_num_seqs=128 if os.environ.get("SB_SAFE") == "1" else 256, seed=0, **(dict(enforce_eager=True, attention_config={"backend": "TRITON_ATTN"}) if os.environ.get("SB_SAFE") == "1" else {}))
     prompts = [prompt(tok, r["question"]) for r in rows]
     with open(out_path, "a", encoding="utf-8") as f:
         f.write(json.dumps({"ready": round(time.time() - t0, 1)}) + "\n"); f.flush()
