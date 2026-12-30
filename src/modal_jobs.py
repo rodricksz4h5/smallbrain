@@ -56,3 +56,10 @@ def after(call_id: str, name: str, limit: int = 3000, l4: bool = False):
     c = test_l4.spawn(name=name, limit=limit, inputs="probe_inputs.jsonl") if l4 else test.spawn(name=name, limit=limit); print("started test", name, c.object_id, flush=True); c.get(); return "tested " + name
 @app.function(gpu="L4", cpu=4, memory=16000, timeout=7300, **K)
 def test_l4(name: str, limit: int = 1200, inputs: str = "final_inputs.jsonl"): _test(name, limit, inputs)      # same GPU generation as the organisers' RTX 4000 Ada
+@app.function(cpu=0.25, memory=1024, timeout=28800, image=modal.Image.debian_slim(python_version="3.12"), volumes={"/v": vol}, retries=0)
+def chain(name: str, start: str, pool: str, limit: int = 2050):
+    """Practice, pairs, training and test one after the other, without a laptop. Any failure stops the chain."""
+    selfgen.remote(adapter=start, budget=7000, shard="0/1", pool=pool); vol.reload()
+    sh(f"cd {V}/code && python build_pairs.py {V}/self/{start}_{pool[:-6]}_0.jsonl {V}/data/pairs_{name}.jsonl"); vol.commit()
+    assert sum(1 for _ in open(f"{V}/data/pairs_{name}.jsonl")) > 1500, "too few pairs"
+    pairs.remote(name=name, data=f"pairs_{name}.jsonl", start=start, extra="--lr 5e-5"); test.remote(name=name, limit=limit); print("CHAIN DONE", name, flush=True)
