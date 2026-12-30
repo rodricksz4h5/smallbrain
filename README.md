@@ -1,7 +1,7 @@
 # Small Brain, Big Reasoning: submission
 
 Qwen3.5-2B (text part, **1,881,825,088 parameters**), fine-tuned in three stages, answering each puzzle several times with a majority vote.
-Score on 1,988 fresh puzzles of our own: **0.674** (seen .821, harder .503, unseen .723), 87 minutes on one Tesla T4.
+Score on 1,988 final puzzles of our own: **0.707** (seen .832, harder .545, unseen .760) in 90 minutes on one NVIDIA L4, the same GPU generation as the RTX 4000 Ada. On a slower Tesla T4: 0.674 in 65 minutes. (The demo video shows our earlier version, 0.674.)
 
 Report: `report/report.pdf` · Demo video: https://www.youtube.com/watch?v=l26oBvvaTBo · Weights: https://www.kaggle.com/datasets/zrodricks/blindspot-smallbrain-final-weights/versions/1
 
@@ -10,11 +10,12 @@ Report: `report/report.pdf` · Demo video: https://www.youtube.com/watch?v=l26oB
 |---|---|---|
 | [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B), text part only | **The base model we fine-tune and submit** | Apache-2.0 |
 | [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) | Teacher for part of the stage 1 training data. Not used at inference | Apache-2.0 |
+| [Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B) | Teacher in one experiment (round 7) that did not win. Not used for the submitted weights | Apache-2.0 |
 
 ## What is different
 1. **It learns from its own right and wrong attempts.** The model tries each practice puzzle 8 times. We pair a right and a wrong attempt at the same puzzle, so it learns to be reliable.
 2. **We measured transfer from the start.** 480 of our 1,120 test puzzles are types that never enter training.
-3. **The time limit becomes accuracy.** Many quick attempts, then a majority vote over the model's own answers.
+3. **The time limit becomes accuracy.** Many quick attempts and a majority vote. Puzzles whose attempts already agree stop early, and the uncertain ones get the time.
 
 ## Setup
 **Needs:** Linux, one NVIDIA GPU with 16 GB or more, about 10 GB of free disk space, Python 3.12 or newer (tested on 3.12 and 3.14). No internet is needed after setup.
@@ -97,16 +98,19 @@ python src/average_adapters.py --sum weights/adapter adapters/r4a runs/r5a/adapt
 2. Teacher solutions: `python data_gen/teacher.py ROOT OUT GPU 9000 Qwen3.5-4B`. It has a time limit and samples text, so a rerun gives similar, not identical, solutions.
 3. Training file: `python data_gen/build_sft.py "teacher_*.jsonl" train.jsonl data/sft_r2.jsonl 0 900 600`
 
-Practice puzzles: `data_gen/pool_r4.py` (set `ROUND=5` for stage 3). `KIT_DIR` is the organisers' starter kit. Other experiments (rounds 1, 2A, 3, 4B and 6) are described in the report and `report/full_notes.md`, with logs in `logs/`.
+Practice puzzles: `data_gen/pool_r4.py` (set `ROUND=5` for stage 3). `KIT_DIR` is the organisers' starter kit. Other experiments (rounds 1, 2A, 3, 4B, 6 and 7) are described in the report and `report/full_notes.md`, with logs in `logs/`.
 
 ## Parameter count
 We use only the text part of Qwen3.5-2B: 1,881,825,088 parameters at inference, as counted by the starter kit's `n_params`. The vision part and the extra prediction head are not in our weights at all (`logs/base_weights.json` lists the comparison with the original download). The LoRA adapter is merged into the base weights before the model loads, so only one set of weights is used.
 
 ## How answers are produced
-1. Every puzzle is sent to the model once with greedy decoding, then again with sampling, one full round at a time, at most 1,024 new tokens per attempt.
-2. No new round starts unless it should finish within 90 minutes of the start.
-3. The most frequent `ANSWER:` line wins; ties go to the earliest attempt. All attempts are in `generations.jsonl`.
-4. vLLM runs in its own process. If it fails or hangs, the script continues with transformers.
+1. Every puzzle is sent to the model twice: once with greedy decoding, once with sampling (temperature 0.6, top-p 0.95). Each attempt has at most 1,024 new tokens.
+2. Puzzles whose own answers agree are settled. The rest get more attempts, until the top answer leads by 2 votes; when few are left, by 3, and so on.
+3. No new attempts start unless they should finish within 90 minutes of the start.
+4. The most frequent `ANSWER:` line wins; ties go to the earliest attempt. All attempts are in `generations.jsonl`.
+5. vLLM runs in its own process. If it fails or hangs, the script continues with transformers.
+
+The code compares only the model's own answers. It never reads, parses or solves a puzzle.
 
 ## Data sources
 - Organisers' `train.jsonl`

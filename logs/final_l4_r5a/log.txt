@@ -1,0 +1,26 @@
+[vllm] round 0 done in 407s, total 683s: 1988 puzzles x 1, lead < all
+[vllm] round 1 done in 464s, total 1147s: 1988 puzzles x 1, lead < all
+[vllm] round 2 done in 291s, total 1438s: 938 puzzles x 1, lead < 2
+[vllm] round 3 done in 256s, total 1694s: 818 puzzles x 1, lead < 2
+[vllm] round 4 done in 230s, total 1924s: 675 puzzles x 1, lead < 2
+[vllm] round 5 done in 208s, total 2132s: 609 puzzles x 1, lead < 2
+[vllm] round 6 done in 190s, total 2321s: 546 puzzles x 1, lead < 2
+[vllm] round 7 done in 175s, total 2496s: 498 puzzles x 1, lead < 2
+[vllm] round 8 done in 163s, total 2659s: 456 puzzles x 1, lead < 2
+[vllm] round 9 done in 154s, total 2813s: 427 puzzles x 1, lead < 2
+[vllm] round 10 done in 283s, total 3096s: 395 puzzles x 2, lead < 2
+[vllm] round 12 done in 250s, total 3346s: 344 puzzles x 2, lead < 2
+[vllm] round 14 done in 438s, total 3785s: 1974 puzzles x 1, lead < 3
+[vllm] round 15 done in 265s, total 4050s: 825 puzzles x 1, lead < 3
+[vllm] round 16 done in 230s, total 4281s: 703 puzzles x 1, lead < 3
+[vllm] round 17 done in 201s, total 4482s: 598 puzzles x 1, lead < 3
+[vllm] round 18 done in 188s, total 4670s: 543 puzzles x 1, lead < 3
+[vllm] round 19 done in 175s, total 4846s: 499 puzzles x 1, lead < 3
+[vllm] round 20 done in 167s, total 5012s: 473 puzzles x 1, lead < 3
+[vllm] round 21 done in 157s, total 5169s: 441 puzzles x 1, lead < 3
+[vllm] round 22 done in 148s, total 5317s: 416 puzzles x 1, lead < 3
+[vllm] round 23 done in 47s, total 5364s: 128 puzzles x 1, lead < 3
+no time for round 24
+vLLM exit code 0, complete rounds: 24
+parameters: 1,881,825,088 (limit 2,000,000,000)
+wrote /tmp/o/predictions.csv: 1946/1988 non-empty answers, 24 rounds with vllm, mean 5951 generated tokens/puzzle, total 5388s
