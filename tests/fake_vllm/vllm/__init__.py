@@ -1,5 +1,5 @@
 """Stand-in for vLLM in tests/test_fast.py. FAKE_VLLM = ok | crash | hang | die_round2"""
-import os, time
+import os, re, time
 M = os.environ.get("FAKE_VLLM", "ok")
 class SamplingParams:
     def __init__(self, **k): self.__dict__.update(k); assert k["max_tokens"] == 1024
@@ -17,6 +17,6 @@ class LLM:
         if M == "die_round2" and v == 2: os._exit(1)
         out = []
         for i, p in enumerate(prompts):
-            c = _O(); c.text = "work\nANSWER: " + (["5", "7", "7."][v % 3] if i == 0 else "" if i == 1 and v == 0 else f"a{i}"); c.token_ids = [1] * 9
+            c = _O(); q = int(re.findall(r"Puzzle (\d+)", p)[-1]); c.text = "work\nANSWER: " + (["5", "7", "7."][v % 3] if q == 0 else "" if q == 1 and v == 0 else f"a{q}"); c.token_ids = [1] * 9
             o = _O(); o.outputs = [c]; out.append(o)
         return out

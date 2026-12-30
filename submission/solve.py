@@ -27,7 +27,10 @@ OUTPUT = "/kaggle/working/predictions.csv"
 MAX_NEW_TOKENS = 1024                            # tokens beyond 1,024 are never read by the scorer
 BATCH = 48                                       # halved automatically on CUDA out-of-memory
 TIME_LIMIT_S = 110 * 60                          # stop starting new batches after this (limit 120 min); files are still written
-MAX_VOTES = 40                                   # one greedy attempt + sampled ones while time allows; the majority ANSWER wins
+MAX_VOTES = 60                                   # one greedy attempt + sampled ones while time allows; the majority ANSWER wins
+FIRST_ROUNDS = 2                                 # every puzzle gets these; later attempts go to puzzles whose own answers still disagree
+LEADS = (2, 3, 4, 5)                             # a puzzle is settled once its top answer leads by this many votes; raised when few are open
+OPEN_SHARE = 0.15                                # ... "few" = fewer than this share of all puzzles
 TEMPERATURE = 0.6
 VOTE_LIMIT_S = int(os.environ.get("SB_VOTE_LIMIT_S", 90 * 60))   # a new round of attempts starts only if it should end before this
 VLLM_START_S = 20 * 60                           # vLLM must be ready by then, otherwise the plain transformers path runs
@@ -135,6 +138,25 @@ def majority(answers):
     return next(a for a in answers if vote_key(a) == best)
 
 
+def vote_lead(answers):
+    """Votes of the most frequent answer minus votes of the second. Uses only the model's own ANSWER lines."""
+    c = [n for _, n in Counter(vote_key(a) for a in answers if vote_key(a)).most_common(2)]
+    return (c[0] - (c[1] if len(c) > 1 else 0)) if c else 0
+
+
+def next_puzzles(answers, level):
+    """Indices of puzzles that need more attempts (least settled first), copies of each, and the current level of LEADS."""
+    n = len(answers)
+    lead = [vote_lead(a) for a in answers]
+    while True:
+        todo = [i for i in range(n) if lead[i] < LEADS[level]]
+        if len(todo) >= OPEN_SHARE * n or level == len(LEADS) - 1:
+            break
+        level += 1
+    todo.sort(key=lambda i: (lead[i], len(answers[i])))
+    return todo, max(1, min(4, int(0.4 * n / max(1, len(todo))))), level     # small rounds: several attempts at once keep the GPU busy
+
+
 def room_for_another(t0, longest):
     return time.time() - t0 + 1.15 * longest < VOTE_LIMIT_S
 
@@ -182,19 +204,36 @@ def vllm_worker(rows, out_path, t0):
     prompts = [prompt(tok, r["question"]) for r in rows]
     with open(out_path, "a", encoding="utf-8") as f:
         f.write(json.dumps({"ready": round(time.time() - t0, 1)}) + "\n"); f.flush()
-        longest = 0
-        for v in range(MAX_VOTES):
-            if v and not room_for_another(t0, longest):
-                print(f"no time for round {v}", flush=True)
+        answers, v, level, per_call = [[] for _ in rows], 0, 0, 0.0
+        while v < MAX_VOTES:
+            idx, copies = list(range(len(rows))), 1
+            if v >= FIRST_ROUNDS:
+                idx, copies, level = next_puzzles(answers, level)
+                copies = min(copies, MAX_VOTES - v)
+            if v:                                        # only as many attempts as should fit into the time that is left
+                fit = int((VOTE_LIMIT_S - (time.time() - t0) - 30) / (1.15 * per_call))
+                if v < FIRST_ROUNDS and fit < len(idx) or fit < min(len(idx), 32):
+                    print(f"no time for round {v}", flush=True)
+                    break
+                copies = max(1, min(copies, fit // max(1, len(idx))))
+                idx = idx[:fit]
+            if not idx:
                 break
             t = time.time()
-            sp = [SamplingParams(max_tokens=MAX_NEW_TOKENS, temperature=0) if v == 0 else
-                  SamplingParams(max_tokens=MAX_NEW_TOKENS, temperature=TEMPERATURE, top_p=0.95, seed=1000003 * v + i) for i in range(len(rows))]
-            for r, o in zip(rows, llm.generate(prompts, sp, use_tqdm=False)):
-                f.write(json.dumps({"id": r["id"], "sample": v, "n_tokens": len(o.outputs[0].token_ids), "text": o.outputs[0].text}, ensure_ascii=False) + "\n")
-            f.write(json.dumps({"round_done": v}) + "\n"); f.flush()
-            longest = max(longest, time.time() - t)
-            print(f"[vllm] round {v} done in {time.time() - t:.0f}s, total {time.time() - t0:.0f}s", flush=True)
+            jobs = [(v + c, i) for c in range(copies) for i in idx]
+            sp = [SamplingParams(max_tokens=MAX_NEW_TOKENS, temperature=0) if k == 0 else
+                  SamplingParams(max_tokens=MAX_NEW_TOKENS, temperature=TEMPERATURE, top_p=0.95, seed=1000003 * k + i) for k, i in jobs]
+            for (k, i), o in zip(jobs, llm.generate([prompts[i] for _, i in jobs], sp, use_tqdm=False)):
+                g = o.outputs[0]
+                answers[i].append(extract_answer(g.text))
+                f.write(json.dumps({"id": rows[i]["id"], "sample": k, "n_tokens": len(g.token_ids), "text": g.text}, ensure_ascii=False) + "\n")
+            for c in range(copies):
+                f.write(json.dumps({"round_done": v + c}) + "\n")
+            f.flush()
+            took = time.time() - t
+            per_call = max(took / len(jobs), 0.7 * per_call, 1e-6)
+            print(f"[vllm] round {v} done in {took:.0f}s, total {time.time() - t0:.0f}s: {len(idx)} puzzles x {copies}, lead < {LEADS[level] if v >= FIRST_ROUNDS else 'all'}", flush=True)
+            v += copies
 
 
 def read_rounds(path):
