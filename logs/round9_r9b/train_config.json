@@ -1,0 +1,46 @@
+{
+ "command": "/v/code/train_pairs.py --model /tmp/m --train /v/data/pairs_r9b.jsonl --out /tmp/r --lr 5e-5",
+ "args": {
+  "model": "/tmp/m",
+  "train": "/v/data/pairs_r9b.jsonl",
+  "out": "/tmp/r",
+  "lr": 5e-05,
+  "rank": 16,
+  "epochs": 1,
+  "beta": 0.1,
+  "nll": 1.0,
+  "micro": 2,
+  "accum": 8,
+  "max_len": 1500,
+  "seed": 0,
+  "n": 1000000000,
+  "targets": "all-linear",
+  "device": "cuda",
+  "max_hours": 9
+ },
+ "versions": {
+  "python": "3.13.3",
+  "torch": "2.11.0+cu130",
+  "transformers": "5.27.1",
+  "peft": "0.22.0",
+  "accelerate": "1.16.0"
+ },
+ "trainer_args": {
+  "model": "/tmp/m",
+  "train": "/v/data/pairs_r9b.jsonl",
+  "out": "/tmp/r",
+  "lr": 5e-05,
+  "rank": 16,
+  "epochs": 1,
+  "beta": 0.1,
+  "nll": 1.0,
+  "micro": 2,
+  "accum": 8,
+  "max_len": 1500,
+  "seed": 0,
+  "n": 1000000000,
+  "targets": "all-linear",
+  "device": "cuda",
+  "max_hours": 9
+ }
+}

@@ -67,8 +67,11 @@ The input has one JSON object per line with `id` and `question`. The output fold
 | `tests/` | Independent re-solvers and flow tests |
 
 ## Reproduce training
-The exact training files are in `data/`, so the final weights need only steps 1, 2, 4, 6 and 8, with their adapter sums. Package versions: `requirements-train.txt`. Hardware used: one Tesla T4 (Kaggle) for step 2, one A100 (Modal) for steps 4, 6 and 8. A trial of step 4 used 5.8 GB of GPU memory, so a free Kaggle T4 is enough. Configurations, loss logs, GPU hours and weight hashes are in `logs/round2_r2b`, `logs/round4_r4a`, `logs/round5_r5a` and `logs/round8_r8a`. GPU training is not bit-for-bit repeatable, so a new run gives slightly different weights.
+The exact training files are in `data/`, so the final weights need only steps 1, 2, 4, 6 and 8, with their adapter sums. Hardware used: one Tesla T4 (Kaggle) for step 2, one A100 (Modal) for steps 4, 6 and 8. **A free Kaggle T4 is enough:** we ran the start of step 8 on a T4 with the packages below. It took about 37 seconds per step after a 6-minute start, and the losses matched our A100 run (step 10: 0.1053 against 0.1052). At that speed steps 4, 6 and 8 take about 7, 4 and 2 hours, plus 3.5 hours for step 2, which fits Kaggle's 30 free GPU hours per week. `logs/README.md` lists which log belongs to which step. Configurations, loss logs, GPU hours and weight hashes are in `logs/round2_r2b`, `logs/round4_r4a`, `logs/round5_r5a` and `logs/round8_r8a`. GPU training is not bit-for-bit repeatable, so a new run gives slightly different weights.
 ```
+# 0. training packages (internet needed: the base model and two fast kernels are downloaded)
+pip install -r requirements-train.txt
+
 # 1. text-only base model, compared tensor by tensor with the original
 python src/make_text_only.py downloads/ weights/base
 export SB_PROMPT=prompts/train.json
@@ -118,6 +121,9 @@ We use only the text part of Qwen3.5-2B: 1,881,825,088 parameters at inference, 
 5. vLLM runs in its own process. If it fails or hangs, the script continues with transformers.
 
 The code compares only the model's own answers. It never reads, parses or solves a puzzle.
+
+## Methods we build on
+LoRA (Hu et al., 2021), self-consistency voting (Wang et al., 2022), adaptive consistency (Aggarwal et al., 2023) and iterative reasoning preference optimisation (Pang et al., 2024). `src/train.py` and `submission/solve.py` extend the organisers' starter kit. What we added is in section 6 of the report.
 
 ## Data sources
 - Organisers' `train.jsonl`

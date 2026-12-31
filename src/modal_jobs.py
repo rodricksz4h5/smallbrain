@@ -63,3 +63,8 @@ def chain(name: str, start: str, pool: str, limit: int = 2050):
     sh(f"cd {V}/code && python build_pairs.py {V}/self/{start}_{pool[:-6]}_0.jsonl {V}/data/pairs_{name}.jsonl"); vol.commit()
     assert sum(1 for _ in open(f"{V}/data/pairs_{name}.jsonl")) > 1500, "too few pairs"
     pairs.remote(name=name, data=f"pairs_{name}.jsonl", start=start, extra="--lr 5e-5"); test.remote(name=name, limit=limit); print("CHAIN DONE", name, flush=True)
+@app.function(gpu="T4", cpu=4, memory=24000, timeout=2700, **{**K, "image": train_image})
+def t4_check(data: str = "pairs_r8.jsonl", start: str = "r5a", hours: str = "0.33"):
+    """Speed and memory of stage 4 training on the GPU that Kaggle gives for free."""
+    fresh(); sh(f"nvidia-smi -L; python {V}/code/merge_lora.py {V}/base {V}/adapters/{start} /tmp/m")
+    sh(f"python -u {V}/code/train_pairs.py --model /tmp/m --train {V}/data/{data} --out /tmp/r --lr 5e-5 --max-hours {hours} 2>&1 | stdbuf -oL tr '\\r' '\\n' | grep --line-buffered -aE '^rows|^step|rror|peak|written|limit'", SB_PROMPT=f"{V}/code/train.json")

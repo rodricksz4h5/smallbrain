@@ -64,6 +64,20 @@ Training on the given types alone raised seen accuracy but cut unseen accuracy b
 
 On the T4, adaptive attempts reach the same score with a third fewer tokens. We did not run equal rounds on the L4, so part of its gain comes from the faster GPU. In replays of rounds 4A and 7A at equal time, adaptive attempts added .007 to .031. The last run also handles 256 puzzles at once instead of 128, which made a round about 17% faster.
 
+**Why it works: more reliable, not more able.** From 10 attempts per probe puzzle we separated two things: can the model solve a puzzle at all (at least one right attempt), and does the vote then pick the right answer?
+
+| Model | S if any right attempt counted | S of one attempt | S of the vote | Solvable puzzles won by the vote | Attempts without an answer |
+|---|---|---|---|---|---|
+| Round 2B | .803 | .460 | .600 | 76% | 14% |
+| Round 4A | .844 | .536 | .695 | 84% | 21% |
+| Round 5 | .852 | .556 | .694 | 83% | 22% |
+| **Round 8 (final)** | .848 | .564 | .724 | **86%** | 26% |
+| Round 9 | **.814** | .533 | .703 | 87% | 30% |
+
+After round 4A, ability stays flat (about .85) and nearly all of the gain is reliability. Pairs of a right and a wrong attempt teach the model to prefer a path it already knows; they cannot add a path that never appears.
+
+**Where it stops (round 9).** One more step, on 4,664 puzzles of 36 types, lowered S from .727 to .711 at 11 attempts. Reliability rose again, but the model could solve fewer puzzles, its attempts grew longer and more of them ran out of space. New types suffered most (.773 to .727). Training on the pairs of rounds 8 and 9 together from round 5 gave .714, and averaging the weights of rounds 8 and 9 gave .727. We read this as over-specialisation and stopped.
+
 **A useful failure (round 6).** Practice answers showed styles the model almost never solved, such as word sums and decoding. We wrote 2,310 compact worked solutions with a fixed method. The model then used the method, but at 6 attempts S fell from .684 to .644, and seen coding from 27 to 11 of 40. It made slips such as S = 15 instead of 19. Our earlier style wrote every small step ("S=19, 23-19=4"); the new one listed only results. Round 3B, with the compact public solutions, lost harder coding in the same way (7 to 0 of 40). For a model this small, a correct and short solution is not enough: each small step must be written.
 
 **Round 7: a tie.** We then wrote 1,020 lessons with every step shown and added 565 solutions by Qwen3.6-35B-A3B to puzzles the model had never solved. At 10 attempts S was .693 against .694 for round 5. Harder calendar rose from 11 to 15 of 40, but harder coding fell from 12 to 8: faced with a rule it does not know, the model still guesses until it runs out of space. Taught rules did not transfer to new rules. Round 8 went back to the model's own attempts, and that worked again.
@@ -92,7 +106,16 @@ On the T4, adaptive attempts reach the same score with a third fewer tokens. We 
 | Practice answers, stages 2 to 4 | A100 (Modal) | about 4 |
 | Training, stages 2, 3 and 4 | A100 (Modal) | 0.82 + 0.55 + 0.34 |
 
-Stage 2 training needs about 6 GB of GPU memory, so it fits a free Kaggle T4. Experiments that are not part of the final model: about 18 more training hours (first trials, rounds 1, 2A, 3, 4B, 6, 7), more teacher data, and voting tests, on Kaggle, one free Colab T4 and Modal (about 40 US dollars, 30 of them free credit).
+**Kaggle check.** We ran the start of stage 4 training on a T4: about 37 s per step, about 6 GB of memory, and the same losses as on the A100 (step 10: .1053 against .1052). All four stages need about 17 T4 hours, within Kaggle's free 30 per week. Experiments that are not part of the final model: about 19 more training hours (first trials, rounds 1, 2A, 3, 4B, 6, 7, 9), more teacher data, and voting tests, on Kaggle, one free Colab T4 and Modal (about 47 US dollars, 30 of them free credit).
 
-## 6. Limits
-Our tests are our own idea of "harder" and "unseen"; the hidden test may differ. The final puzzles share their 12 unseen types with the probe we used for decisions, and we used them three times: to choose round 5, to confirm the adaptive attempts, and to confirm round 8. Each setting was trained once. The clearest next step is a better way to pick among attempts, using only the model.
+## 6. What we built on, and what we added
+**Known ideas we use:** LoRA (Hu et al., 2021); majority voting over sampled answers, or self-consistency (Wang et al., 2022); stopping early when answers agree, or adaptive consistency (Aggarwal et al., 2023); preference training on a model's own right and wrong reasoning, or iterative reasoning preference optimisation (Pang et al., 2024). Our training and inference scripts extend the organisers' `train_sft.py` and `solve.py`.
+
+**What we added:**
+- A combination aimed at one goal under a fixed time limit: train a very small model for consistency, because the vote rewards consistency, and spend the time that agreement saves on the puzzles where it disagrees.
+- Choosing the *most frequent* wrong answer as the bad example in stage 4, because that is the answer that wins votes.
+- A stopping rule that fills the time limit: the required lead rises from 2 to 5 votes as puzzles are settled, and small rounds run several attempts at once to keep the GPU busy.
+- Separating ability from reliability (section 2), which shows what this training can and cannot do, and where it starts to do harm.
+
+## 7. Limits
+Our tests are our own idea of "harder" and "unseen"; the hidden test may differ. The final puzzles share their 12 unseen types with the probe we used for decisions, and we used them three times: to choose round 5, to confirm the adaptive attempts, and to confirm round 8. Each setting was trained once. The table above suggests two next steps: new skills for puzzles the model never solves, and a better way to pick among attempts, using only the model.
