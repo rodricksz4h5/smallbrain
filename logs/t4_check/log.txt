@@ -1,5 +1,7 @@
 GPU 0: Tesla T4 (UUID: GPU-bbb27c52-0da0-48be-de17-fe17dfe1922d)
-$ python -u /v/code/train_pairs.py --model /tmp/m --train /v/data/pairs_r8.jsonl --out /tmp/r --lr 5e-5 --max-hours 0.33 2>&1 | stdbuf -oL tr '\r' '\n' | grep --line-buffered -aE '^rows|^step|rror|peak|written|limit'
 rows 3219, used 3219, with a wrong attempt 2809
 step 1/201 387s {'step': 1, 'lr': 5e-06, 'grad_norm': nan, 'nll': 0.0749, 'pref': 0.6931, 'right': 0.4375, 'margin': -0.0}
 step 10/201 721s {'step': 10, 'lr': 5e-05, 'grad_norm': nan, 'nll': 0.1053, 'pref': 0.6694, 'right': 0.5221, 'margin': 0.6202}
+step 20/201 1092s {'step': 20, 'lr': 4.972657714710653e-05, 'grad_norm': 14.316, 'nll': 0.1097, 'pref': 0.4962, 'right': 0.6757, 'margin': 14.7589}
+time limit
+peak GPU memory GiB 5.8

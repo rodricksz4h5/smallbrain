@@ -106,7 +106,7 @@ After round 4A, ability stays flat (about .85) and nearly all of the gain is rel
 | Practice answers, stages 2 to 4 | A100 (Modal) | about 4 |
 | Training, stages 2, 3 and 4 | A100 (Modal) | 0.82 + 0.55 + 0.34 |
 
-**Kaggle check.** We ran the start of stage 4 training on a T4: about 37 s per step, about 6 GB of memory, and the same losses as on the A100 (step 10: .1053 against .1052). All four stages need about 17 T4 hours, within Kaggle's free 30 per week. Experiments that are not part of the final model: about 19 more training hours (first trials, rounds 1, 2A, 3, 4B, 6, 7, 9), more teacher data, and voting tests, on Kaggle, one free Colab T4 and Modal (about 47 US dollars, 30 of them free credit).
+**Kaggle check.** We ran the start of stage 4 training on a T4: about 37 s per step, about 6 GB of memory, and the same losses as on the A100 (step 20: .1097 on both). All four stages need about 17 T4 hours, within Kaggle's free 30 per week. Experiments that are not part of the final model: about 19 more training hours (first trials, rounds 1, 2A, 3, 4B, 6, 7, 9), more teacher data, and voting tests, on Kaggle, one free Colab T4 and Modal (about 47 US dollars, 30 of them free credit).
 
 ## 6. What we built on, and what we added
 **Known ideas we use:** LoRA (Hu et al., 2021); majority voting over sampled answers, or self-consistency (Wang et al., 2022); stopping early when answers agree, or adaptive consistency (Aggarwal et al., 2023); preference training on a model's own right and wrong reasoning, or iterative reasoning preference optimisation (Pang et al., 2024). Our training and inference scripts extend the organisers' `train_sft.py` and `solve.py`.
